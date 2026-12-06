@@ -36,6 +36,13 @@ export function repoOf(cwd) {
   return name;
 }
 
+const SHELLS = new Set(["bash", "zsh", "sh", "dash", "fish", "ksh", "tcsh", "csh", "nu", "pwsh", "shell"]);
+const isShell = (k) => {
+  if (k?.program?.agent) return false;
+  if (k?.program?.shell) return true;
+  return [k?.program?.key, k?.program?.name, k?.agent].some((n) => n && SHELLS.has(String(n).toLowerCase()));
+};
+
 function age(ms) {
   if (!ms || ms < 0) return "";
   const m = Math.floor(ms / 60000);
@@ -170,12 +177,13 @@ export default class Projects extends View {
       .child(mark(t, a.status));
   }
 
-  // Click: open the helper in a split right of its starter; click again (while it is the
-  // focused one) to take the split away. The helper keeps running either way: closing the
-  // pane itself would end it. A helper on another machine than its starter's tab, or one
-  // whose starter is gone, opens as a peek.
+  // Click an agent helper: open it in a split right of its starter; click again (while it is
+  // the focused one) to take the split away. It keeps running either way. A helper on another
+  // machine than its starter's tab, or one whose starter is gone, opens as a peek. A shell
+  // helper (a gate, a test run) opens as before: a peek, or its pane if it has one.
   openHelper(k, root, hasPane) {
     const f = focused();
+    if (isShell(k)) { run(hasPane ? "pane.focus" : "terminal.peek", { terminal: k.address }); return; }
     if (hasPane) {
       if (f?.terminal === k.address || f?.agent === k.address) run("terminal.park", { terminal: k.address });
       else run("pane.focus", { terminal: k.address });
@@ -197,7 +205,7 @@ export default class Projects extends View {
     return h_flex().id(`p-helper-${k.address}`).h(26).pl(orphan ? 12 : 28).pr(8).gap(0).rounded(7).flex_none().items_center()
       .when(k.address === shownAgent, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).cursor_pointer()
       .tooltip([k.address, k.template && `template ${k.template}`, k.foreground?.cwd ?? k.cwd,
-        orphan ? "starter gone: close it if it is not needed" : hasPane ? "click again to hide the split (keeps running)" : "click: open in a split on the right"].filter(Boolean).join(" · "))
+        orphan ? "starter gone: close it if it is not needed" : isShell(k) ? "click: show it" : hasPane ? "click again to hide the split (keeps running)" : "click: open in a split on the right"].filter(Boolean).join(" · "))
       .on_click(() => this.openHelper(k, orphan ? null : root, hasPane))
       .children(lines.map((line) => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
         .when(Boolean(line), (el) => el.border_l(1.5).border_color(t.input))

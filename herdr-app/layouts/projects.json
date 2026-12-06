@@ -292,7 +292,7 @@
           "id": "tabs",
           "type": "block",
           "content": {
-            "mod": "sheet-tabs"
+            "mod": "projects-tabs"
           },
           "size": {
             "px": 46

@@ -8,7 +8,7 @@ What it gives:
 - **One view of every session**, whatever machine it runs on, grouped by project: the **Projects** panel.
 - **Helpers you can see**: work an agent hands off runs in its own terminal (`hc run`), listed under the agent that
   started it, with its machine, status and age, instead of a hidden in-process subagent.
-- **Nothing ends by accident**: the × of an agent's pane asks whether to keep it running out of view or close it.
+- **Nothing ends by accident**: the × of an agent's pane or tab asks whether to keep it running out of view or close it.
 - **Sessions closed when finished**: rules and templates that make every agent close the helpers it starts.
 
 Versions it was built and tested on (2026-12-06): Herdr app 0.1.20, herdr-core (`hc`) 0.1.23 on macOS, Debian 13
@@ -20,8 +20,9 @@ x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
 | :- | :- |
 | `herdr-app/mods/projects/` | The Projects panel: agents grouped by repo across machines, helper trees, Hidden sessions |
 | `herdr-app/mods/projects-pane/` | Pane header: Herdr's `sheet-pane`, with a close button that asks for agents |
+| `herdr-app/mods/projects-tabs/` | Tab bar: Herdr's `sheet-tabs`, with a close button that asks for tabs holding agents |
 | `herdr-app/mods/helper-close/` | The dialog that × opens: Move back / Hide, keep running / Close completely |
-| `herdr-app/layouts/projects.json` | Layout "projects": a copy of Herdr's `main` with the panel in place of Agents and the new pane header |
+| `herdr-app/layouts/projects.json` | Layout "projects": a copy of Herdr's `main` with the panel in place of Agents, and the new pane header and tab bar |
 | `herdr-app/settings.patch.json` | One setting merged into `settings.json`: helpers start shown in the stock `main` layout |
 | `herdr-core/templates/*.md` | `hc` templates: `implementer`, `reviewer`, `reviewer-opus`, `researcher` |
 | `agents/sessions-in-herdr.md` | The rules agents follow (pasted into a project's `CLAUDE.local.md`) |
@@ -70,17 +71,21 @@ It replaces the stock Agents list in the "projects" layout (the Spaces list abov
   the done color: its starter should read the result and close it. A helper on another machine than its starter gets
   its own badge. Helpers whose starter is gone are listed under **Starter gone**.
 - **Click a session** to focus it.
-- **Click a helper** to open it in a split to the right of its starter (`terminal.keep` with place `right`); the window
+- **Click an agent helper** to open it in a split to the right of its starter (`terminal.keep` with place `right`); the window
   switches to the starter's space and tab first. Click it again while it is focused to take the split away
   (`terminal.park`): it keeps running and goes back under its starter. A helper on another machine than its starter's
   tab (a Pi helper of a VM session) opens as a peek, because a tab holds terminals of one machine.
+- **Click a shell helper** (a gate, a test run, a probe: bash or another shell in front) to see it as before: a peek, or
+  its pane if it has one. No split.
 - **Hidden** lists sessions hidden with the pane's × (below). Click one to open it again as a tab: in the space it was
   hidden from, else in a space of its repo on its machine, else in a new space named after the repo, in its folder.
 - `agent.next` / `agent.prev` follow the panel's order. Finished terminals are not shown.
 
-## Closing a pane
+## Closing a pane or a tab
 
-Closing a pane in Herdr ends its terminal. In the "projects" layout the pane's × asks first, for agents only:
+Closing a pane or a tab in Herdr ends the terminals in it. In the "projects" layout the × asks first, for agents only.
+
+The **pane's ×** (in the pane header, which Herdr draws only when a tab is split):
 
 | Pane | × does |
 | :- | :- |
@@ -88,11 +93,19 @@ Closing a pane in Herdr ends its terminal. In the "projects" layout the pane's �
 | A session (an agent nobody started) | Asks: **Hide, keep running** (listed under Hidden in Projects) or **Close completely** |
 | A shell, or a script a shell runs (a gate, a test run) | Closes at once, as before |
 
+The **tab's ×** (in the tab bar; the only × of a tab with one pane):
+
+| Tab | × does |
+| :- | :- |
+| One pane, an agent | The same question as that pane's × |
+| Several panes, some of them agents | One question for all: **Hide, keep running** (each agent as above; shells stay open in the tab) or **Close completely** (the tab and everything in it) |
+| Only shells | Closes at once, as before (Herdr's own "Close space?" still asks when it is the space's last tab) |
+
 Enter picks the keep-running choice, Esc cancels. Shells are judged by the program in front, so a Claude session
 started through a login shell still asks.
 
-Not covered: **cmd-shift-w** (`pane.close` key) closes the focused pane without asking, and **cmd-w** or a tab's ×
-closes the whole tab with every pane in it.
+Not covered: the keys. **cmd-shift-w** (`pane.close`) and **cmd-w** (`tab.close`) close without this question; Herdr's
+own "Close space?" still asks before the last tab of a space goes.
 
 ## Rules for agents and the templates
 

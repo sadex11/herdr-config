@@ -13,3 +13,7 @@
   on another machine than its starter's tab opens as a peek.
 - Pane × asks for agents (`mods/projects-pane`, `mods/helper-close`): a helper can be moved back, a session hidden and
   kept running (listed under Hidden, reopened with a click), or either closed completely. Shells close at once.
+- The tab's × asks too (`mods/projects-tabs`, Herdr's `sheet-tabs` with its close button changed): a tab's only pane is
+  never framed, so its tab × was the only way to close a lone session, straight to Herdr's "Close space?". One agent
+  gets its pane's question; several get one question (hide all, shells stay; or close the tab).
+- Clicking a shell helper (gate, tests, probe) in Projects shows it as before (peek, or its pane), with no split.

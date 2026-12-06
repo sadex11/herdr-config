@@ -9,6 +9,7 @@
 # <file>.bak-<date>. Saving a mod or layout reloads it in a running window. Templates go to
 # ~/.config/herdr-core/templates on each machine (hc looks a template up on the machine it runs on).
 set -euo pipefail
+shopt -s nullglob
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 app="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
@@ -22,7 +23,7 @@ copy() { # copy <from> <to>, backing up a different existing file
 }
 
 install_app() {
-  for f in "$here"/herdr-app/mods/*/*.js "$here"/herdr-app/mods/*/mod.json "$here"/herdr-app/layouts/*.json; do
+  for f in "$here"/herdr-app/mods/*/*.js "$here"/herdr-app/mods/*/*.svg "$here"/herdr-app/mods/*/mod.json "$here"/herdr-app/layouts/*.json; do
     copy "$f" "$app/${f#"$here"/herdr-app/}"
   done
   # Merge the settings patch into settings.json (only the keys it names).
