@@ -1,0 +1,137 @@
+# herdr-config
+
+My [Herdr](https://herdr.dev) setup for running Claude Code sessions on several machines and watching them all in one
+window: the Herdr desktop app on a Mac, with a Linux dev VM and a Raspberry Pi added as machines of its core (`hc`).
+
+What it gives:
+
+- **One view of every session**, whatever machine it runs on, grouped by project: the **Projects** panel.
+- **Helpers you can see**: work an agent hands off runs in its own terminal (`hc run`), listed under the agent that
+  started it, with its machine, status and age, instead of a hidden in-process subagent.
+- **Nothing ends by accident**: the × of an agent's pane asks whether to keep it running out of view or close it.
+- **Sessions closed when finished**: rules and templates that make every agent close the helpers it starts.
+
+Versions it was built and tested on (2026-12-06): Herdr app 0.1.20, herdr-core (`hc`) 0.1.23 on macOS, Debian 13
+x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
+
+## Contents
+
+| Path | What it is |
+| :- | :- |
+| `herdr-app/mods/projects/` | The Projects panel: agents grouped by repo across machines, helper trees, Hidden sessions |
+| `herdr-app/mods/projects-pane/` | Pane header: Herdr's `sheet-pane`, with a close button that asks for agents |
+| `herdr-app/mods/helper-close/` | The dialog that × opens: Move back / Hide, keep running / Close completely |
+| `herdr-app/layouts/projects.json` | Layout "projects": a copy of Herdr's `main` with the panel in place of Agents and the new pane header |
+| `herdr-app/settings.patch.json` | One setting merged into `settings.json`: helpers start shown in the stock `main` layout |
+| `herdr-core/templates/*.md` | `hc` templates: `implementer`, `reviewer`, `reviewer-opus`, `researcher` |
+| `agents/sessions-in-herdr.md` | The rules agents follow (pasted into a project's `CLAUDE.local.md`) |
+| `agents/global-claude-md-pointer.md` | The line that points older global instructions at those rules |
+| `install.sh` | Puts the files in place, on this computer and on hc machines |
+
+## Install
+
+```sh
+./install.sh                          # app files + templates on this computer
+./install.sh templates dev-vm pi      # templates on hc machines too (names from `hc machine ls`)
+herdr-app do layout.switch --name projects
+```
+
+Then paste `agents/sessions-in-herdr.md` into each project's `CLAUDE.local.md` on every machine, and add the pointer
+from `agents/global-claude-md-pointer.md` where a global `CLAUDE.md` still describes tmux or cmux.
+
+`install.sh` backs up any file it would change (`<file>.bak-<date>`). The `main` layout stays as it was: switch with
+ctrl-shift-l.
+
+## How sessions show up
+
+Herdr shows a terminal when Herdr started it in a space (it carries the `herdr.space` and `herdr.tab` labels), or when
+an agent shown there started it with `hc run` (its `parent`). Anything else (a session in tmux, cmux, or a plain
+terminal) is invisible to it. So:
+
+- **Top-level sessions** start in a Herdr space on their machine: from the window, or
+  `herdr-app do space.new --machine <m> --name <project> --folder <dir> --argv '["claude"]' --focus false`.
+- **Helpers** start from inside an agent with `hc run --bg --name <name> [--on <machine>] --cwd <dir> <template> "<task>"`.
+  They end when their starter ends, unless started with `--outlive-parent`.
+
+Claude Code's built-in Agent-tool subagents run inside their parent's process, so they can never show as terminals. The
+rules therefore send any long job (implementing, reviewing, research, test suites, gates) through `hc run`, and keep the
+Agent tool for short read-only lookups.
+
+## The Projects panel
+
+It replaces the stock Agents list in the "projects" layout (the Spaces list above it stays).
+
+- **Groups by repository**, not by machine: a project's sessions on the Mac, the VM and the Pi sit together. The repo is
+  read from the folder's path alone (no git call), so Claude Code worktrees (`.claude/worktrees/<x>`) and Herdr worktrees
+  (`~/.herdr/worktrees/<repo>/<branch>`) fold into their checkout. Home folders go to "Other folders".
+- **Each session** shows its name (pane name, tab name or the session's title), a machine badge, how long it has been
+  in its state, and its status (spinner, Needs you, done dot, idle ring).
+- **Helpers** are a tree under their starter, open by default (the count folds them). A helper that is done is drawn in
+  the done color: its starter should read the result and close it. A helper on another machine than its starter gets
+  its own badge. Helpers whose starter is gone are listed under **Starter gone**.
+- **Click a session** to focus it.
+- **Click a helper** to open it in a split to the right of its starter (`terminal.keep` with place `right`); the window
+  switches to the starter's space and tab first. Click it again while it is focused to take the split away
+  (`terminal.park`): it keeps running and goes back under its starter. A helper on another machine than its starter's
+  tab (a Pi helper of a VM session) opens as a peek, because a tab holds terminals of one machine.
+- **Hidden** lists sessions hidden with the pane's × (below). Click one to open it again as a tab: in the space it was
+  hidden from, else in a space of its repo on its machine, else in a new space named after the repo, in its folder.
+- `agent.next` / `agent.prev` follow the panel's order. Finished terminals are not shown.
+
+## Closing a pane
+
+Closing a pane in Herdr ends its terminal. In the "projects" layout the pane's × asks first, for agents only:
+
+| Pane | × does |
+| :- | :- |
+| A helper (started by another agent) | Asks: **Move back** (hide the split, keep it running under its starter) or **Close completely** |
+| A session (an agent nobody started) | Asks: **Hide, keep running** (listed under Hidden in Projects) or **Close completely** |
+| A shell, or a script a shell runs (a gate, a test run) | Closes at once, as before |
+
+Enter picks the keep-running choice, Esc cancels. Shells are judged by the program in front, so a Claude session
+started through a login shell still asks.
+
+Not covered: **cmd-shift-w** (`pane.close` key) closes the focused pane without asking, and **cmd-w** or a tab's ×
+closes the whole tab with every pane in it.
+
+## Rules for agents and the templates
+
+`agents/sessions-in-herdr.md` holds the rules: where top-level sessions run, that helpers go through `hc run` with a
+template and a name, how to talk and wait (`hc send`, `hc wait --children`, never sleep loops), and that **whoever starts
+a helper closes it** (`hc kill <t>; hc rm <t>`) after reading its result, and closes the rest before it ends. Nothing
+closes sessions automatically: cleanup is by these rules.
+
+The templates (`hc templates`) carry the same rules into every helper's first message: an exact scope, no agents of its
+own unless told, slow commands through `hc run --bg --rm`, report with `hc send` to the address in the message's
+`reach` attribute, long results in a file, then wait to be closed.
+
+| Template | Model | For |
+| :- | :- | :- |
+| `implementer` | Sonnet | One scoped change, tests first, targeted tests only |
+| `reviewer` | Sonnet | Read-only review of a diff or branch |
+| `reviewer-opus` | Opus | Hard reviews and joins only |
+| `researcher` | Sonnet | Read-only questions |
+
+All run `claude --permission-mode auto`.
+
+## Things learned on the way
+
+- `hc` looks a template up on the machine the helper runs on: `hc run --on pi reviewer` needs the template on the Pi.
+- A helper's name resolves only on its own machine. For one started with `--on`, use the address `hc run` returns
+  (`pi/t1m`).
+- Hiding the only pane of a space closes that space. The session keeps running; opening it from Hidden makes a space
+  again.
+- `terminal.keep` right after `hc run` can fail with "no running terminal" while the window has not seen the new
+  terminal yet; a second try a moment later works.
+- `hc file write --on <m> "~/x"` creates a folder literally named `~`: give remote paths relative to the home folder.
+
+## Changes outside this repo
+
+Kept here as a record; they hold machine details that stay private.
+
+- Each project's `CLAUDE.local.md` (gitignored) got the "Sessions in Herdr" section in place of the older tmux and
+  session-launcher instructions, the same file on every machine.
+- The VM's and the Pi's global `~/.claude/CLAUDE.md` got the pointer, and the phone-app line was corrected.
+- Herdr app: layout `projects` is the active one.
+
+See `CHANGELOG.md` for what changed when.
