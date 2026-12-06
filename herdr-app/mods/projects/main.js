@@ -243,7 +243,7 @@ export default class Projects extends View {
   // the focused one) to take the split away. It keeps running either way. A helper on another
   // machine than its starter's tab, or one whose starter is gone, opens as a peek. A shell
   // helper (a gate, a test run) opens as before: a peek, or its pane if it has one.
-  openHelper(k, root, hasPane) {
+  openHelper(k, root, hasPane, cx) {
     const f = focused();
     if (isShell(k)) { run(hasPane ? "pane.focus" : "terminal.peek", { terminal: k.address }); return; }
     if (hasPane) {
@@ -255,7 +255,13 @@ export default class Projects extends View {
     run("space.select", { id: root.a.space });
     run("tab.select", { id: root.a.tab });
     run("pane.focus", { pane: root.a.pane });
-    run("terminal.keep", { terminal: k.address, place: "right" });
+    // run() does not wait: "right" splits the focused pane, and a pane of another machine
+    // is refused ("A terminal's pane must stay on its own machine"). Wait until the
+    // starter's pane has the focus (up to 2 s), then split.
+    cx.spawn(async () => {
+      for (let i = 0; i < 20 && focused()?.pane !== root.a.pane; i++) await cx.sleep(100);
+      run("terminal.keep", { terminal: k.address, place: "right" });
+    });
   }
 
   helperRow(t, root, { k, status, lines }, now, shownAgent, orphan = false) {
@@ -268,7 +274,7 @@ export default class Projects extends View {
       .when(k.address === shownAgent, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).cursor_pointer()
       .tooltip([k.address, k.template && `template ${k.template}`, k.foreground?.cwd ?? k.cwd,
         orphan ? "starter gone: close it if it is not needed" : isShell(k) ? "click: show it" : hasPane ? "click again to hide the split (keeps running)" : "click: open in a split on the right"].filter(Boolean).join(" · "))
-      .on_click(() => this.openHelper(k, orphan ? null : root, hasPane))
+      .on_click((_e, cx) => this.openHelper(k, orphan ? null : root, hasPane, cx))
       .children(lines.map((line) => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
         .when(Boolean(line), (el) => el.border_l(1.5).border_color(t.input))
         .when(line === "└" || line === "├", (el) => el.border_b(1.5).rounded_bl(6))))

@@ -25,3 +25,7 @@
 
 - Brave integration (`mods/brave`): Cmd-click URLs in terminals open in Brave; a panel lists Brave's open tabs with an
   address field, New tab and Side by side. Uses Brave's AppleScript interface only.
+- Fix: clicking a helper on another machine than the focused tab did nothing. `run()` does not wait, so the split ran
+  while focus was still on a Mac pane and Herdr refused it ("A terminal's pane must stay on its own machine").
+  `openHelper` now waits (up to 2 s) until the starter's pane has focus. Note: the window can fall back to the stock
+  `main` layout, where Herdr's own click handler runs instead; `herdr-app do layout.switch --name projects` restores it.
