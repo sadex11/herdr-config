@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "Brave",
+  "link_handlers": [{ "kind": "url", "pattern": "^https?://" }],
+  "palette": [
+    { "title": "Brave: tabs and address (new tab)", "command": "tab.new", "args": { "mod": "brave", "name": "Brave" }, "words": "browser web url" },
+    { "title": "Brave: tabs and address (split right)", "command": "pane.split", "args": { "direction": "right", "mod": "brave" }, "words": "browser web url" }
+  ]
+}

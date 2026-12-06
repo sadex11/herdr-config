@@ -10,6 +10,7 @@ What it gives:
   started it, with its machine, status and age, instead of a hidden in-process subagent.
 - **Nothing ends by accident**: the × of an agent's pane or tab asks whether to keep it running out of view or close it.
 - **Sessions closed when finished**: rules and templates that make every agent close the helpers it starts.
+- **Brave inside the workflow**: a Brave panel (your real open tabs, an address field) and Cmd-click on any URL in a terminal opens it in Brave.
 - **Told when an agent needs you**: a macOS notification while Herdr is not in front, and a count on the Dock icon.
 
 Versions it was built and tested on (2026-12-06): Herdr app 0.1.20, herdr-core (`hc`) 0.1.23 on macOS, Debian 13
@@ -22,6 +23,7 @@ x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
 | `herdr-app/mods/projects/` | The Projects panel: agents grouped by repo across machines, helper trees, Hidden sessions; needs-you notifications and Dock badge |
 | `herdr-app/mods/projects-pane/` | Pane header: Herdr's `sheet-pane`, with a close button that asks for agents |
 | `herdr-app/mods/projects-tabs/` | Tab bar: Herdr's `sheet-tabs`, with a close button that asks for tabs holding agents |
+| `herdr-app/mods/brave/` | Brave panel (tab list, address field, side by side) and the Cmd-click link handler |
 | `herdr-app/mods/helper-close/` | The dialog that × opens: Move back / Hide, keep running / Close completely |
 | `herdr-app/layouts/projects.json` | Layout "projects": a copy of Herdr's `main` with the panel in place of Agents, and the new pane header and tab bar |
 | `herdr-app/settings.patch.json` | One setting merged into `settings.json`: helpers start shown in the stock `main` layout |
@@ -84,6 +86,31 @@ It replaces the stock Agents list in the "projects" layout (the Spaces list abov
 - **Hidden** lists sessions hidden with the pane's × (below). Click one to open it again as a tab: in the space it was
   hidden from, else in a space of its repo on its machine, else in a new space named after the repo, in its folder.
 - `agent.next` / `agent.prev` follow the panel's order. Finished terminals are not shown.
+
+## Brave
+
+Herdr cannot embed a web view, so the integration drives the real Brave on the Mac: its logins, cookies, bookmarks and
+extensions are used as they are, and nothing is copied or read from its profile. Only Brave's AppleScript interface is
+used (tab titles and addresses, activate, close, new tab, window bounds).
+
+- **Cmd-click a URL** in any Herdr terminal, on any machine, opens it in Brave (`mods/brave/link.js`, registered in the
+  layout's `link_handlers`). A `localhost` address in a terminal of another machine is not opened (it would hit this
+  Mac's own port); a toast gives the `ssh -L` command to forward it first.
+- **The panel** opens from the command palette: "Brave: tabs and address (new tab)" or "(split right)", beside a
+  session. It lists Brave's open tabs by window (title and site; the active one marked), refreshed every 4 seconds
+  while Herdr is in front and only while Brave runs (Brave is never started to list tabs). Click a tab to bring it
+  forward, × closes it in Brave.
+- **Address field**: a web address opens as typed, a bare host or IP gets `https://` (`http://` for localhost and
+  IPs), anything else is a Brave search. Only http and https open; `javascript:` and `file:` become searches.
+- **New tab**, **Open Brave**, and **Side by side**: Brave to the right 40% of the screen and Herdr's window to the
+  left 60%.
+
+Permissions, asked once: Automation (Herdr Core controls Brave) for the list and actions; Accessibility for Herdr Core
+only if you want Side by side to move Herdr's own window (without it Brave is placed on the right and the panel says so).
+
+Not done, on purpose: an embedded page view, and giving agents the browser (console, network, screenshots). The
+`MattJColes/herdr-web-browser` plugin does both with its own Chrome copy, but imports logins from Google Chrome only
+(not Brave), starts something at every Herdr start and edits agents' global instruction files, so it was not installed.
 
 ## When an agent needs you
 

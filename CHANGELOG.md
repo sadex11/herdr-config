@@ -22,3 +22,6 @@
   waiting. Only "needs you", not "done".
 - A notification's click goes to the agent that waits (`agent.focus`, also on another machine), or peeks at a helper
   without a pane. Tested with a Mac and a dev-vm session.
+
+- Brave integration (`mods/brave`): Cmd-click URLs in terminals open in Brave; a panel lists Brave's open tabs with an
+  address field, New tab and Side by side. Uses Brave's AppleScript interface only.
