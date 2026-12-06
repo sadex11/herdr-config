@@ -92,8 +92,11 @@ hidden. When one starts waiting for you (status `blocked`: a permission or a que
 
 - **Dock badge**: the Herdr icon shows how many agents wait; it clears when none do.
 - **macOS notification**, only while Herdr is not the app in front: title "Needs you", the repo and machine, and the
-  agent's name. It goes through `terminal-notifier` (a click brings Herdr forward) and falls back to `osascript` if that
-  fails (a click there opens Script Editor). It is withdrawn when the agent stops waiting.
+  agent's name. It goes through `terminal-notifier`: a click brings Herdr forward and goes to that agent
+  (`herdr-app do agent.focus`, on any machine), or peeks at a helper that has no pane (`terminal.peek`). If
+  terminal-notifier fails it falls back to `osascript`, without the click action (a click there opens Script Editor).
+  It is withdrawn when the agent stops waiting. The `herdr-app` path for the click is looked up once from the login
+  shell's PATH.
 
 Only "needs you" notifies, not "done". Agents already waiting when the window starts update the badge without a burst of
 notifications. It runs in the "projects" layout only (the panel holds it).

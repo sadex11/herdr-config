@@ -20,3 +20,5 @@
 - Needs-you alerts (`mods/projects`): a Dock badge with how many agents wait for you, and a macOS notification
   (terminal-notifier, osascript as fallback) for each new one while Herdr is not in front, withdrawn when it stops
   waiting. Only "needs you", not "done".
+- A notification's click goes to the agent that waits (`agent.focus`, also on another machine), or peeks at a helper
+  without a pane. Tested with a Mac and a dev-vm session.

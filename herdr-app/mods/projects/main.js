@@ -9,8 +9,9 @@
 //
 // It also watches for agents that need you (status blocked: a permission or a question),
 // helpers included, on every machine: the Dock icon shows how many wait, and while Herdr is not
-// the app in front each new one posts a macOS notification (terminal-notifier, whose click
-// brings Herdr forward; osascript if that fails), withdrawn once the agent stops waiting.
+// the app in front each new one posts a macOS notification (terminal-notifier: a click brings
+// Herdr forward and goes to that agent, or peeks at a helper without a pane; osascript if that
+// fails, without the click), withdrawn once the agent stops waiting.
 
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -88,17 +89,22 @@ export default class Projects extends View {
     this.waiting = null;
     this.badge = undefined;
     cx.timer.every(2000, () => this.watchWaiting());
+    // The herdr-app command a notification's click runs (found once, from the login shell's PATH).
+    this.app = null;
+    cx.spawn(async () => {
+      try { const r = await exec("sh", ["-lc", "command -v herdr-app"]); if (r.code === 0) this.app = r.stdout.trim() || null; } catch {}
+    });
   }
 
   waitingNow() {
     const now = new Map();
     const cwdByPane = new Map(panes().map((p) => [p.pane, p.cwd]));
     for (const a of agents()) if (a.status === "blocked")
-      now.set(a.address, { name: this.name(a), repo: repoOf(cwdByPane.get(a.pane)), machine: machineOf(a.address) });
+      now.set(a.address, { name: this.name(a), repo: repoOf(cwdByPane.get(a.pane)), machine: machineOf(a.address), pane: true });
     for (const k of terminals()) {
       const status = typeof k.status === "string" ? k.status : k.status?.state;
       if (k.state !== "live" || status !== "blocked" || now.has(k.address)) continue;
-      now.set(k.address, { name: k.name || k.template || k.address, repo: repoOf(k.foreground?.cwd ?? k.cwd), machine: machineOf(k.address) });
+      now.set(k.address, { name: k.name || k.template || k.address, repo: repoOf(k.foreground?.cwd ?? k.cwd), machine: machineOf(k.address), pane: false });
     }
     return now;
   }
@@ -120,8 +126,13 @@ export default class Projects extends View {
     const title = "Needs you";
     const subtitle = [w.repo === "other" ? null : w.repo, w.machine].filter(Boolean).join(" · ");
     const message = `${w.name} is waiting for you (a permission or a question).`;
+    const args = ["-title", title, "-subtitle", subtitle, "-message", message, "-group", group, "-activate", "dev.herdr.app"];
+    if (this.app && /^[A-Za-z0-9/_.-]+$/.test(address)) {
+      const sq = (x) => `'${String(x).replace(/'/g, "'\\''")}'`;
+      args.push("-execute", `${sq(this.app)} do ${w.pane ? "agent.focus" : "terminal.peek"} --terminal ${sq(address)}`);
+    }
     try {
-      const r = await exec("terminal-notifier", ["-title", title, "-subtitle", subtitle, "-message", message, "-group", group, "-activate", "dev.herdr.app"]);
+      const r = await exec("terminal-notifier", args);
       if (r.code === 0) return;
     } catch {}
     const q = (x) => JSON.stringify(String(x));
