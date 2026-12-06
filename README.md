@@ -10,6 +10,7 @@ What it gives:
   started it, with its machine, status and age, instead of a hidden in-process subagent.
 - **Nothing ends by accident**: the × of an agent's pane or tab asks whether to keep it running out of view or close it.
 - **Sessions closed when finished**: rules and templates that make every agent close the helpers it starts.
+- **Told when an agent needs you**: a macOS notification while Herdr is not in front, and a count on the Dock icon.
 
 Versions it was built and tested on (2026-12-06): Herdr app 0.1.20, herdr-core (`hc`) 0.1.23 on macOS, Debian 13
 x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
@@ -18,7 +19,7 @@ x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
 
 | Path | What it is |
 | :- | :- |
-| `herdr-app/mods/projects/` | The Projects panel: agents grouped by repo across machines, helper trees, Hidden sessions |
+| `herdr-app/mods/projects/` | The Projects panel: agents grouped by repo across machines, helper trees, Hidden sessions; needs-you notifications and Dock badge |
 | `herdr-app/mods/projects-pane/` | Pane header: Herdr's `sheet-pane`, with a close button that asks for agents |
 | `herdr-app/mods/projects-tabs/` | Tab bar: Herdr's `sheet-tabs`, with a close button that asks for tabs holding agents |
 | `herdr-app/mods/helper-close/` | The dialog that × opens: Move back / Hide, keep running / Close completely |
@@ -30,6 +31,9 @@ x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
 | `install.sh` | Puts the files in place, on this computer and on hc machines |
 
 ## Install
+
+Needs `terminal-notifier` for notifications (`brew install terminal-notifier`), allowed once in System Settings >
+Notifications > terminal-notifier.
 
 ```sh
 ./install.sh                          # app files + templates on this computer
@@ -80,6 +84,19 @@ It replaces the stock Agents list in the "projects" layout (the Spaces list abov
 - **Hidden** lists sessions hidden with the pane's × (below). Click one to open it again as a tab: in the space it was
   hidden from, else in a space of its repo on its machine, else in a new space named after the repo, in its folder.
 - `agent.next` / `agent.prev` follow the panel's order. Finished terminals are not shown.
+
+## When an agent needs you
+
+The Projects panel also watches every agent and helper on every machine, every 2 seconds, also while the window is
+hidden. When one starts waiting for you (status `blocked`: a permission or a question):
+
+- **Dock badge**: the Herdr icon shows how many agents wait; it clears when none do.
+- **macOS notification**, only while Herdr is not the app in front: title "Needs you", the repo and machine, and the
+  agent's name. It goes through `terminal-notifier` (a click brings Herdr forward) and falls back to `osascript` if that
+  fails (a click there opens Script Editor). It is withdrawn when the agent stops waiting.
+
+Only "needs you" notifies, not "done". Agents already waiting when the window starts update the badge without a burst of
+notifications. It runs in the "projects" layout only (the panel holds it).
 
 ## Closing a pane or a tab
 
@@ -137,6 +154,8 @@ All run `claude --permission-mode auto`.
 - `terminal.keep` right after `hc run` can fail with "no running terminal" while the window has not seen the new
   terminal yet; a second try a moment later works.
 - `hc file write --on <m> "~/x"` creates a folder literally named `~`: give remote paths relative to the home folder.
+- A fresh `terminal-notifier` cannot post until it is allowed in System Settings > Notifications ("Notifications are not
+  allowed for this application", exit code 3).
 
 ## Changes outside this repo
 

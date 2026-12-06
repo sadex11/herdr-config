@@ -6,10 +6,15 @@
 // are listed under Hidden in their repo; a click opens one again as a tab in the space it
 // was hidden from (label projects.space), else in a space of its repo on its machine.
 // Finished terminals are not shown.
+//
+// It also watches for agents that need you (status blocked: a permission or a question),
+// helpers included, on every machine: the Dock icon shows how many wait, and while Herdr is not
+// the app in front each new one posts a macOS notification (terminal-notifier, whose click
+// brings Herdr forward; osascript if that fails), withdrawn once the agent stops waiting.
 
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, terminals, panes, spaces, focused, run, hc, theme, setAgentOrder, window, layout, checking } from "herdr";
+import { agents, terminals, panes, spaces, focused, run, hc, exec, setBadge, theme, setAgentOrder, window, layout, checking } from "herdr";
 
 const RANK = { blocked: 5, error: 5, done: 4, working: 3, idle: 2 };
 const urgency = (s) => RANK[s] ?? 0;
@@ -79,6 +84,52 @@ export default class Projects extends View {
     if (checking()) return;
     // Ages tick while the window is in front.
     cx.timer.every(30000, (cx) => { if (window()?.visible) cx.notify(); });
+    // Needs-you watch: runs while hidden too.
+    this.waiting = null;
+    this.badge = undefined;
+    cx.timer.every(2000, () => this.watchWaiting());
+  }
+
+  waitingNow() {
+    const now = new Map();
+    const cwdByPane = new Map(panes().map((p) => [p.pane, p.cwd]));
+    for (const a of agents()) if (a.status === "blocked")
+      now.set(a.address, { name: this.name(a), repo: repoOf(cwdByPane.get(a.pane)), machine: machineOf(a.address) });
+    for (const k of terminals()) {
+      const status = typeof k.status === "string" ? k.status : k.status?.state;
+      if (k.state !== "live" || status !== "blocked" || now.has(k.address)) continue;
+      now.set(k.address, { name: k.name || k.template || k.address, repo: repoOf(k.foreground?.cwd ?? k.cwd), machine: machineOf(k.address) });
+    }
+    return now;
+  }
+
+  watchWaiting() {
+    const now = this.waitingNow();
+    const badge = now.size ? String(now.size) : null;
+    if (badge !== this.badge) { setBadge(badge); this.badge = badge; }
+    // The first look only learns who already waits: no burst of notifications on start.
+    if (this.waiting && !window()?.active) {
+      for (const [address, w] of now) if (!this.waiting.has(address)) this.post(address, w);
+    }
+    if (this.waiting) for (const address of this.waiting.keys()) if (!now.has(address)) this.withdraw(address);
+    this.waiting = now;
+  }
+
+  async post(address, w) {
+    const group = `herdr-${address.replace(/[^A-Za-z0-9_-]/g, "-")}`;
+    const title = "Needs you";
+    const subtitle = [w.repo === "other" ? null : w.repo, w.machine].filter(Boolean).join(" · ");
+    const message = `${w.name} is waiting for you (a permission or a question).`;
+    try {
+      const r = await exec("terminal-notifier", ["-title", title, "-subtitle", subtitle, "-message", message, "-group", group, "-activate", "dev.herdr.app"]);
+      if (r.code === 0) return;
+    } catch {}
+    const q = (x) => JSON.stringify(String(x));
+    try { await exec("osascript", ["-e", `display notification ${q(message)} with title ${q(title)} subtitle ${q(subtitle)}`]); } catch {}
+  }
+
+  async withdraw(address) {
+    try { await exec("terminal-notifier", ["-remove", `herdr-${address.replace(/[^A-Za-z0-9_-]/g, "-")}`]); } catch {}
   }
 
   toggle(key, cx) {

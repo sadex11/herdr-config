@@ -17,3 +17,6 @@
   never framed, so its tab × was the only way to close a lone session, straight to Herdr's "Close space?". One agent
   gets its pane's question; several get one question (hide all, shells stay; or close the tab).
 - Clicking a shell helper (gate, tests, probe) in Projects shows it as before (peek, or its pane), with no split.
+- Needs-you alerts (`mods/projects`): a Dock badge with how many agents wait for you, and a macOS notification
+  (terminal-notifier, osascript as fallback) for each new one while Herdr is not in front, withdrawn when it stops
+  waiting. Only "needs you", not "done".
