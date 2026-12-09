@@ -31,5 +31,6 @@ and SendMessage-style bridges are not used between its sessions: hc does it.
 - **Close what you start.** After reading a helper's result: `hc kill <t>; hc rm <t>`. Before your own session ends or
   hands off, `hc ls` and close your remaining helpers. Never close a terminal you did not start, and never use
   `--outlive-parent` unless the user asks.
-- **Machines.** dev-vm and the Pi reach each other (`hc run --on pi`, `--on dev-vm`); neither can start work on the
-  Mac when the network lets them reach it only for the phone app. Heavy work on the Mac needs the user's yes first.
+- **Machines.** Every machine starts work on every other with `hc run --on <machine>`: the Mac reaches `dev-vm` and
+  `pi`; dev-vm and the Pi reach each other and `rlyeh` (the Mac). `hc machine ls` lists them. Heavy work on the Mac
+  needs the user's yes first.

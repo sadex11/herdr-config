@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09
+
+- Rules for agents: every machine can start work on every other with `hc run --on` (the Pi got hc machines `dev-vm`
+  and `rlyeh` in dev-setup DS-40; dev-vm reached the Mac since 2026-12-06). The old line said dev-vm and the Pi
+  could not start work on the Mac.
+
 ## 2026-12-06
 
 - Rules for agents (`agents/sessions-in-herdr.md`): top-level sessions in Herdr spaces, long work as `hc run` helpers,
