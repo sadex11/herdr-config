@@ -183,8 +183,12 @@ export default class Tabs extends View {
 
   render(cx) {
     const t = theme();
+    // A project with no spaces (the Projects sidebar shows its empty state in place of the panes):
+    // no tabs of the space underneath, only the crumb.
+    const empty = shared("projects.empty");
+    const crumb = empty ? { project: empty.project === "Other" ? null : empty.project, colour: empty.colour ?? null, space: "no spaces", machine: null } : shared("projects.crumb");
     const space = spaces().find(p => p.active);
-    const shown = space?.tabs ?? [];
+    const shown = empty ? [] : space?.tabs ?? [];
     const active = shown.findIndex(tab => tab.active);
     const selected = shown[active]?.id;
     const allPanes = panes();
@@ -295,17 +299,30 @@ export default class Tabs extends View {
           .text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).focus(s => s.bg(t.selected))
           .accessibility_label("Show sidebar").tooltip("Show sidebar").on_mouse_down("left", stop)
           .on_click(toggleSidebar).child(svg("mods/workspace-chrome/sidebar.svg").size(15)))))
+      .when(!compact && Boolean(crumb?.space), el => el.child(h_flex().id("project-crumb").h(TAB_HEIGHT).self_end().flex_none().max_w(260).gap(6).pr(10).mr(6)
+        .items_center().text_size(12).text_color(t.muted).border_r_1().border_color(t.border)
+        .tooltip("The project and space in front (Projects sidebar: ctrl-1…9)")
+        .when(Boolean(crumb.project), e => e
+          .child(div().size(14).flex_none().rounded(4).bg(crumb.colour ?? t.accent).flex().items_center().justify_center()
+            .text_size(9).font_bold().text_color("#ffffff").child(([...crumb.project].find(c => /[\p{L}\p{N}]/u.test(c)) ?? "?").toUpperCase()))
+          .child(div().flex_none().text_color(t.foreground).child(crumb.project))
+          .child(div().flex_none().text_color(t.dim).child("›")))
+        .when(!crumb.project, e => e.child(div().flex_none().text_color(t.dim).child("Other ›")))
+        .child(div().min_w(0).truncate().text_color(t.muted).child(crumb.space))
+        .when(Boolean(crumb.machine), e => e.child(div().flex_none().px(4).h(15).rounded(4).text_size(10)
+          .text_color(crumb.machineColour ?? t.dim).border_1().border_color(crumb.machineColour ? `${crumb.machineColour}99` : t.border)
+          .when(Boolean(crumb.machineColour), el => el.bg(`${crumb.machineColour}1f`)).child(crumb.machine)))))
       .child(div().relative().flex_initial().min_w(0).h_full()
         .child(h_flex().id("tab-scroll").h_full().items_end().overflow_x_scroll().track_scroll(this.scroll)
           .on_size_change((_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })
           .children(shown.map(item)))
         .when(shown.length > 0, el => el.child(Scrollbar.horizontal("tab-scroll").viewport_from_layout().absolute().top(6).left(0).right(0).h(9))))
       .child(div().h(TAB_HEIGHT).self_end().flex_none().flex().items_center()
-        .child(button("tab-new", svg("mods/workspace-chrome/plus.svg").size(15), "New tab", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 }))))
+        .when(!empty, el => el.child(button("tab-new", svg("mods/workspace-chrome/plus.svg").size(15), "New tab", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))))
       .child(div().flex_1())
       .child(h_flex().h(TAB_HEIGHT).self_end().flex_none().items_center()
-        .when(panelIcons && enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
-        .when(panelIcons && enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
+        .when(!empty && panelIcons && enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
+        .when(!empty && panelIcons && enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
         .when(w?.buttons, el => el.child(h_flex().ml(compact ? 0 : 16).gap(compact ? 4 : 8).flex_none()
           .child(button("minimize", windowIcon("min"), "Minimize", () => run("window.minimize"), !windows, captionSize))
           .child(button("maximize", windowIcon(w.maximized ? "restore" : "max"), w.maximized ? "Restore" : "Maximize", () => run("window.maximize"), !windows, captionSize))

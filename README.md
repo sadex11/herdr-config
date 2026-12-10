@@ -5,7 +5,8 @@ window: the Herdr desktop app on a Mac, with a Linux dev VM and a Raspberry Pi a
 
 What it gives:
 
-- **One view of every session**, whatever machine it runs on, grouped by project: the **Projects** panel.
+- **One panel per project**, switched from a rail (ctrl-1…9), whatever machine its sessions run on: the **Projects**
+  sidebar. A project is a folder of several repos, or any single repo.
 - **Helpers you can see**: work an agent hands off runs in its own terminal (`hc run`), listed under the agent that
   started it, with its machine, status and age, instead of a hidden in-process subagent.
 - **Nothing ends by accident**: the × of an agent's pane or tab asks whether to keep it running out of view or close it.
@@ -20,12 +21,15 @@ x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
 
 | Path | What it is |
 | :- | :- |
-| `herdr-app/mods/projects/` | The Projects panel: agents grouped by repo across machines, helper trees, Hidden sessions; needs-you notifications and Dock badge |
+| `herdr-app/mods/projects/` | The Projects sidebar: a rail of projects and one project's panel (spaces, agents, helper trees, Hidden, who waits); needs-you notifications and Dock badge. `model.js` places folders in projects (tested in `test/`) |
+| `herdr-app/space-groups.example.json` | The projects file's format, copied to `space-groups.json` when there is none |
+| `herdr-app/keys.patch.json` | Keys of the "projects" layout, merged into `keys.json` |
+| `docs/projects-panels-design.html` | The design of the Projects sidebar (open it in a browser) |
 | `herdr-app/mods/projects-pane/` | Pane header: Herdr's `sheet-pane`, with a close button that asks for agents |
 | `herdr-app/mods/projects-tabs/` | Tab bar: Herdr's `sheet-tabs`, with a close button that asks for tabs holding agents |
 | `herdr-app/mods/brave/` | Brave panel (tab list, address field, side by side) and the Cmd-click link handler |
 | `herdr-app/mods/helper-close/` | The dialog that × opens: Move back / Hide, keep running / Close completely |
-| `herdr-app/layouts/projects.json` | Layout "projects": a copy of Herdr's `main` with the panel in place of Agents, and the new pane header and tab bar |
+| `herdr-app/layouts/projects.json` | Layout "projects": a copy of Herdr's `main` with the Projects sidebar in place of its Spaces and Agents lists, and the new pane header and tab bar |
 | `herdr-app/settings.patch.json` | One setting merged into `settings.json`: helpers start shown in the stock `main` layout |
 | `herdr-core/templates/*.md` | `hc` templates: `implementer`, `reviewer`, `reviewer-opus`, `researcher` |
 | `agents/sessions-in-herdr.md` | The rules agents follow (pasted into a project's `CLAUDE.local.md`) |
@@ -64,18 +68,93 @@ Claude Code's built-in Agent-tool subagents run inside their parent's process, s
 rules therefore send any long job (implementing, reviewing, research, test suites, gates) through `hc run`, and keep the
 Agent tool for short read-only lookups.
 
-## The Projects panel
+## The Projects sidebar
 
-It replaces the stock Agents list in the "projects" layout (the Spaces list above it stays).
+In the "projects" layout it takes the place of Herdr's Spaces and Agents lists. Design: `docs/projects-panels-design.html`.
 
-- **Groups by repository**, not by machine: a project's sessions on the Mac, the VM and the Pi sit together. The repo is
-  read from the folder's path alone (no git call), so Claude Code worktrees (`.claude/worktrees/<x>`) and Herdr worktrees
-  (`~/.herdr/worktrees/<repo>/<branch>`) fold into their checkout. Home folders go to "Other folders".
-- **Each session** shows its name (pane name, tab name or the session's title), a machine badge, how long it has been
-  in its state, and its status (spinner, Needs you, done dot, idle ring).
-- **Helpers** are a tree under their starter, open by default (the count folds them). A helper that is done is drawn in
-  the done color: its starter should read the result and close it. A helper on another machine than its starter gets
-  its own badge. Helpers whose starter is gone are listed under **Starter gone**.
+**Projects** come from `~/.config/herdr-app/space-groups.json` (herdr-kit's format, plus machines). It names your own
+folders, so it is not in this repo; `install.sh` copies `herdr-app/space-groups.example.json` when there is none:
+
+```json
+{ "groups": [
+  { "name": "acme", "colour": "#5b8def", "folders": ["~/code/acme/**", "dev-vm:~/src/acme/**"] }
+] }
+```
+
+- `~/x/**` is x and everything under it, `~/x/*` its direct subfolders, anything else that folder only. `~` is any home
+  folder (`/Users/<u>`, `/home/<u>`, `/root`). A `machine:` prefix limits a pattern to that machine (`mac:` is this
+  computer); without one it matches everywhere. The order of `groups` is the rail order.
+- A space belongs where its first terminal is now (not where the space was made). Spaces that match no group go to
+  **Other**, so a one-repo project needs no entry. A Herdr worktree (`~/.herdr/worktrees/<repo>/…`) follows its repo's
+  project. Right-click a space to move it to a project by hand; it stays there whatever the rules say.
+- **Machine colours**: every machine label (space blocks, agents, helpers, the + buttons, the machine list, the tab
+  bar) has its machine's colour: mac cyan, dev-vm orange, pi yellow, any other one picked from its name. Set your
+  own with `"machines": { "pi": "#f08a5d" }`.
+- The file is read again when it changes. A file that does not parse shows its error, and every space goes to Other.
+- **New project**: the + at the bottom of the rail asks for a name, a folder (filled from the space in front, or
+  Choose…), the machine (every machine, or one) and a colour, says which open spaces will move in, and adds the
+  project to the file (`<folder>/**`). Edit the file for more folders or other patterns.
+
+**The rail** (left edge): **All**, one mark per project, **Other**. The project shown is ringed. A red count marks a
+project where an agent or helper needs you, a small spinner one where something works. Folded (the sidebar button),
+only the rail shows.
+
+**The panel** shows one project: its spaces, the project's root folder first as **Whole project**, the rest by name
+(numbers by value, case-blind; the same name on two machines: this computer first), and in each space its agents by
+name. The order follows the names live: a space nobody named is called after its first terminal's folder, so a
+`cd` there moves it. Each space shows its
+machine, `N needs you · N agents · N working · ⑂ branch` (branch only when not main/master/dev), and its agents under
+it, each with its status, age and number (⌘N). An agent working in another repo than its space's, or another
+project, gets a blue tag with that repo. Helpers (`hc run`) hang under their starter as before; a helper working in
+another repo also shows, faint, in that repo's space ("for coord"). Then **Hidden** and **Starter gone**, then
+**Waiting for you** (this project's agents that need you, and done helpers to read and close) and **Also waiting** for
+the other projects. Under the project's name, a **+ button per machine** (`+ mac`, `+ dev-vm`, `+ pi`; brighter where the
+project already has a space) opens the same dialog as the header's + with that machine chosen; the machine list at the
+foot does too. **Hold** a machine's + (about half a second) to list the folders in that machine's projects folder
+(`~/PycharmProjects` on this computer, `~/projects` elsewhere; set `workspaces` in `space-groups.json` to change it):
+type to filter, click a folder (or Enter) for a new space with Claude Code there, Shell for a plain one, › to look
+inside it; a folder with an open space goes to that space. The + in the header starts a **new task**
+in the project: pick the machine (the ones that have the project's folder are marked, unreachable ones are off), where
+(Whole project or a repo found there), the agent (those installed on that machine, Claude Code first, or **Shell** for a
+plain space with no agent), the task (its
+first message; empty starts the agent bare) and a name (default: the task's first words). It opens as a tab in the
+project's open space at that place on that machine, or as a new space there. In Other, + and the machine buttons open a
+plain new space (on that machine).
+
+**A project with no spaces** shows an empty state in place of the panes (its name and a + per machine), and the tab
+bar drops the tabs of the space underneath, so nothing of the previous project stays in view. It takes the keyboard
+while shown; the panes come back as soon as the project has a space, or you go to another project.
+
+**All** lists every project with its counts and everything that waits, across projects.
+
+**The tab bar** shows the project and space in front (`acme › core · dev-vm`).
+
+| Key (layout "projects") | Does |
+| :- | :- |
+| ctrl-1 … ctrl-9 | Show project N in rail order (Other counts as one); its last space comes to the front |
+| ctrl-0 | All |
+| cmd-1 … cmd-9 | Go to agent N of the project shown |
+| cmd-alt-1 … cmd-alt-9 | Space N of the project shown |
+| cmd-] / cmd-[ | Next / previous agent of the project, helpers with a pane included |
+| cmd-ctrl-] / cmd-ctrl-[ | Next / previous project |
+| cmd-alt-j | The agent that has waited longest, in any project |
+
+They replace Herdr's ctrl-1…9 (space N) and cmd-1…9 (tab N) in this layout only; tabs still go by ctrl-tab and
+cmd-shift-[ ]. The panel follows the focus: going to an agent anywhere (Herdr's own toast, a notification, a click)
+shows its project. The keys reach the sidebar while it is shown or folded to the rail, not while it is hidden.
+
+**Each project keeps its own desk.** When you switch projects (a rail click, ctrl-N, or focusing an agent of another
+project), the helper splits open in the project you leave are put away (they keep running, back under their starter)
+and remembered; the splits you had open in the project you switch to open again beside their starters. Helpers or
+starters that ended meanwhile are skipped. Top-level sessions, helpers kept as their own tab and peeks stay as they are.
+
+**Closing stays in the project.** Each project remembers the panes you had in front, newest first. When you close a
+pane, a tab or a space (or an agent exits) and Herdr puts the focus in another project, the sidebar goes back to the
+newest pane of the project shown that still exists, else its last space. Going to another project on purpose (a click,
+a key, a notification) still switches projects. Switching to a project also brings back the pane you last had there.
+
+The rest is as before:
+
 - **Click a session** to focus it.
 - **Click an agent helper** to open it in a split to the right of its starter (`terminal.keep` with place `right`); the window
   switches to the starter's space and tab first. Click it again while it is focused to take the split away
@@ -84,8 +163,10 @@ It replaces the stock Agents list in the "projects" layout (the Spaces list abov
 - **Click a shell helper** (a gate, a test run, a probe: bash or another shell in front) to see it as before: a peek, or
   its pane if it has one. No split.
 - **Hidden** lists sessions hidden with the pane's × (below). Click one to open it again as a tab: in the space it was
-  hidden from, else in a space of its repo on its machine, else in a new space named after the repo, in its folder.
-- `agent.next` / `agent.prev` follow the panel's order. Finished terminals are not shown.
+  hidden from, else in a space of its project and repo on its machine, else in a new space in its folder.
+- **Right-click a space**: move it to a project, or Herdr's own menu (rename, colour, close). Finished terminals are not shown.
+
+Tests for the folder rules: `node --test herdr-app/mods/projects/test/model.test.mjs`.
 
 ## Brave
 
@@ -118,15 +199,16 @@ The Projects panel also watches every agent and helper on every machine, every 2
 hidden. When one starts waiting for you (status `blocked`: a permission or a question):
 
 - **Dock badge**: the Herdr icon shows how many agents wait; it clears when none do.
-- **macOS notification**, only while Herdr is not the app in front: title "Needs you", the repo and machine, and the
-  agent's name. It goes through `terminal-notifier`: a click brings Herdr forward and goes to that agent
+- **macOS notification**, only while Herdr is not the app in front: title "Needs you", the project, space and machine
+  (`acme › core · dev-vm`), and the agent's name. It goes through `terminal-notifier`: a click brings Herdr forward and goes to that agent
   (`herdr-app do agent.focus`, on any machine), or peeks at a helper that has no pane (`terminal.peek`). If
   terminal-notifier fails it falls back to `osascript`, without the click action (a click there opens Script Editor).
   It is withdrawn when the agent stops waiting. The `herdr-app` path for the click is looked up once from the login
   shell's PATH.
 
 Only "needs you" notifies, not "done". Agents already waiting when the window starts update the badge without a burst of
-notifications. It runs in the "projects" layout only (the panel holds it).
+notifications. It runs in the "projects" layout only (the sidebar holds it). Inside Herdr, its own toast already tells you when an
+agent needs you; clicking it goes there, and the sidebar switches to that agent's project.
 
 ## Closing a pane or a tab
 

@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-12-10
+
+- Spaces in a project's panel are ordered by name (Whole project first) and agents in a space by name, re-sorted as
+  names change (a space follows its folder's name).
+- Machine labels in colour (mac cyan, dev-vm orange, pi yellow; `machines` in `space-groups.json` to change).
+- Switching to a project with no spaces shows an empty state in place of the panes (layout stack `main-stack`:
+  `main` or `empty-project`), and the tab bar hides the previous project's tabs. The panes come back once the project
+  has a space, or when the focus goes to another project.
+- Hold a machine's + to pick any folder in that machine's projects folder (`~/PycharmProjects` here, `~/projects`
+  on the VM and the Pi, or `workspaces` in `space-groups.json`) and open it as a new space with Claude Code or a shell.
+- Focus history per project (`mods/projects/history.js`): closing a pane, tab or space no longer drops you into
+  another project; the sidebar goes back to the newest pane of the project shown. Switching to a project brings back
+  the pane last in front there.
+- A + button per machine under each project's name (and the machine list at the panel's foot) opens New task with that
+  machine chosen; New task can also open a plain Shell space with no agent.
+- New task in a project (the + in the panel's header, `mods/projects/task.js`): machine, place (Whole project or a
+  repo found there), agent, first message and name; a tab in the project's open space there, else a new space.
+- Projects sidebar (`mods/projects`, layout `projects`): a rail of projects (All, one per project, Other) and one
+  project's panel, in place of the Spaces and Projects lists. Projects come from `space-groups.json` folder rules
+  (herdr-kit's format, plus machine prefixes and colours); a project's root folder is its Whole project space; spaces in
+  no project go to Other. Each space shows its agents and their helpers; repo tags and faint copies for helpers working
+  in another repo; Waiting for you and Also waiting; All lists every project. Design in `docs/projects-panels-design.html`.
+- Keys in the "projects" layout (`keys.patch.json`, merged by `install.sh`): ctrl-0…9 projects, cmd-1…9 agents of the
+  project shown, cmd-alt-1…9 its spaces, cmd-] / cmd-[ its agents in turn, cmd-ctrl-] / cmd-ctrl-[ projects in turn,
+  cmd-alt-j the agent waiting longest. The sidebar follows the focus to the agent's project.
+- Tab bar: the project and space in front, before the tabs. Notifications name the project and space.
+- Each project keeps its own desk (`mods/projects/desk.js`): switching projects puts away the helper splits of the
+  project you leave and opens again the ones you had in the project you switch to, skipping helpers that are gone.
+- New project button at the bottom of the rail: name, folder, machine and colour; it appends the project to
+  `space-groups.json` and shows it.
+
 ## 2026-12-09
 
 - Rules for agents: every machine can start work on every other with `hc run --on` (the Pi got hc machines `dev-vm`

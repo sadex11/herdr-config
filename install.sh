@@ -38,6 +38,20 @@ def merge(a, b):
 merge(data, patch)
 open(target, "w").write(json.dumps(data, indent=2) + "\n")
 PY
+  # Merge the key bindings into keys.json: only the keys the patch names, in its sections (layout:projects).
+  python3 - "$app/keys.json" "$here/herdr-app/keys.patch.json" "$stamp" <<'PY'
+import json, os, shutil, sys
+target, patch, stamp = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3]
+data = json.load(open(target)) if os.path.exists(target) else {}
+before = json.dumps(data, sort_keys=True)
+for section, keys in patch.items():
+    data.setdefault(section, {}).update(keys)
+if json.dumps(data, sort_keys=True) != before:
+    if os.path.exists(target): shutil.copy(target, f"{target}.bak-{stamp}")
+    open(target, "w").write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+PY
+  # Projects (groups of folders) for the rail: an example, only when there is no file yet.
+  if [[ ! -f "$app/space-groups.json" ]]; then cp "$here/herdr-app/space-groups.example.json" "$app/space-groups.json"; fi
   if command -v herdr-app >/dev/null; then
     for m in "$here"/herdr-app/mods/*/; do herdr-app check "$app/mods/$(basename "$m")"; done
     echo "Switch to the layout with: herdr-app do layout.switch --name projects"
