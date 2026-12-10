@@ -2,6 +2,9 @@
 
 ## 2026-12-10
 
+- Finished agents you saw and gave no new work get a done-coloured row; a Done section under Waiting for you lists
+  finished agents and done helpers.
+- An agent that needs you, which you looked at and left without answering, gets a tinted row until it stops waiting.
 - Spaces in a project's panel are ordered by name (Whole project first) and agents in a space by name, re-sorted as
   names change (a space follows its folder's name).
 - Machine labels in colour (mac cyan, dev-vm orange, pi yellow; `machines` in `space-groups.json` to change).
