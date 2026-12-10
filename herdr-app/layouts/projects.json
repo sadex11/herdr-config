@@ -227,41 +227,15 @@
           "window_drag": true
         },
         {
-          "id": "sidebar-lists",
-          "type": "column",
-          "children": [
-            {
-              "id": "spaces",
-              "type": "block",
-              "content": {
-                "mod": "sheet-side",
-                "props": {
-                  "part": "spaces"
-                }
-              },
-              "size": {
-                "weight": 1
-              },
-              "min": 90
-            },
-            {
-              "id": "agents",
-              "type": "block",
-              "content": {
-                "mod": "projects"
-              },
-              "size": {
-                "weight": 2
-              },
-              "min": 90
-            }
-          ],
-          "divider": {
-            "width": 1,
-            "color": "border",
-            "hover": "accent",
-            "active": "accent"
-          }
+          "id": "projects",
+          "type": "block",
+          "content": {
+            "mod": "projects"
+          },
+          "size": {
+            "weight": 1
+          },
+          "min": 90
         },
         {
           "id": "sidebar-footer",
@@ -278,7 +252,7 @@
         }
       ],
       "size": {
-        "px": 268
+        "px": 300
       },
       "min": 44,
       "max": 480,
@@ -317,34 +291,52 @@
               "type": "row",
               "children": [
                 {
-                  "id": "main",
-                  "type": "block",
-                  "content": {
-                    "tab": "active",
-                    "pane": {
-                      "header": {
-                        "content": {
-                          "mod": "projects-pane"
-                        },
-                        "height": 32,
-                        "program_background": true
+                  "id": "main-stack",
+                  "type": "stack",
+                  "active": "main",
+                  "children": [
+                    {
+                      "id": "main",
+                      "type": "block",
+                      "content": {
+                        "tab": "active",
+                        "pane": {
+                          "header": {
+                            "content": {
+                              "mod": "projects-pane"
+                            },
+                            "height": 32,
+                            "program_background": true
+                          },
+                          "background": "background",
+                          "border": {
+                            "width": 1,
+                            "color": "background"
+                          },
+                          "focus": {
+                            "width": 1,
+                            "color": "accent"
+                          },
+                          "focus_lone": false,
+                          "veil": 0.15000000596046448,
+                          "gap": 1,
+                          "lone": true
+                        }
                       },
-                      "background": "background",
-                      "border": {
-                        "width": 1,
-                        "color": "background"
+                      "background": "border"
+                    },
+                    {
+                      "id": "empty-project",
+                      "type": "block",
+                      "content": {
+                        "mod": "projects",
+                        "props": {
+                          "role": "empty"
+                        }
                       },
-                      "focus": {
-                        "width": 1,
-                        "color": "accent"
-                      },
-                      "focus_lone": false,
-                      "veil": 0.15000000596046448,
-                      "gap": 1,
-                      "lone": true
+                      "background": "background"
                     }
-                  },
-                  "background": "border"
+                  ]
                 },
                 {
                   "id": "panel",

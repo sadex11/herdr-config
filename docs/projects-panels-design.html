@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Herdr Projects panels</title>
+<meta name="claude:search" content="Design proposal for a desktop terminal app's sidebar where each project is its own panel, switched from a narrow rail of project icons or by keyboard shortcut. An interactive dark mock-up of the rail and panels, with spaces, agents, helpers and a waiting queue, plus rules, keys, config and open questions. A UI spec or design doc, like workspace switchers in chat apps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design doc for one engineer, decision first, then rules
+   IDEA the app's own sidebar, a rail of project marks beside one project's panel, working
+   PICTURE a live mock-up: click the rail or press keys to switch panels; extras beside it
+   COLOUR white page and ink; the app band is Herdr's near-black with its badge colours
+   TYPE Inter throughout, JetBrains Mono for config and keys
+   LAYOUT title and decision, full-width dark band with the mock-up, then sections in one 860px column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e10);--ink:light-dark(#121316,#e7e8ea);--mut:light-dark(#5b5f66,#9a9ea6);--line:light-dark(#e3e4e7,#25272b);--soft:light-dark(#f4f5f7,#16171a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+.col{max-width:860px}
+header{padding:40px 0 28px}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;font-weight:700}
+.lede{font-size:18px;max-width:800px;margin:0}
+.lede b{font-weight:600}
+h2{font-size:24px;line-height:1.2;letter-spacing:-.01em;margin:48px 0 12px}
+p,li{max-width:70ch}
+li{margin:4px 0}
+a{color:inherit}
+code,pre,.k{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px}
+code{background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.k{font-size:12.5px;border:1px solid var(--line);border-radius:5px;padding:1px 6px;white-space:nowrap}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;line-height:1.5}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13.5px}
+td.nw{white-space:nowrap}
+.note{color:var(--mut);font-size:14px}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.nav a{color:var(--mut);text-decoration:none}.nav a:hover{color:var(--ink)}
+/* the app band */
+.band{background:#0d0e10;color:#e6e6e6;padding:32px 0 36px}
+.figs{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:32px;align-items:start}
+.cap{font-size:13.5px;color:#9a9ea6;margin:0 0 8px;font-weight:500}
+.app{display:flex;background:#141518;border:1px solid #26282c;border-radius:10px;overflow:hidden;user-select:none;font-size:13px;color:#e3e3e3;min-height:640px}
+.app:focus-visible{outline:2px solid #5b8def;outline-offset:3px}
+/* rail */
+.rail{flex:none;width:52px;background:#0f1012;border-right:1px solid #222428;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0}
+.rb{position:relative;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;cursor:pointer;border:0;padding:0;font-family:inherit}
+.rb.on::before{content:"";position:absolute;left:-10px;top:7px;width:4px;height:20px;border-radius:0 3px 3px 0;background:#fff}
+.rb.on{box-shadow:0 0 0 2px #0f1012,0 0 0 3.5px #e3e3e3}
+.rb:focus-visible{outline:2px solid #5b8def;outline-offset:3px}
+.rb .cnt{position:absolute;right:-6px;bottom:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#e5534b;border:2px solid #0f1012;font-size:10px;line-height:13px;text-align:center}
+.rb .spin2{position:absolute;right:-5px;top:-5px;width:13px;height:13px;border-radius:50%;background:#0f1012;display:grid;place-items:center}
+.rb.all{background:#26282c;color:#c9ccd1}
+.rb.oth{background:#26282c;color:#c9ccd1;font-size:16px}
+.rsep{width:22px;height:1px;background:#2a2c31;margin:2px 0}
+.rsp{flex:1}
+.rk{font-size:9px;color:#6d7179;margin-top:-6px}
+/* panel */
+.pan{flex:1;display:flex;flex-direction:column;padding:6px;min-width:0}
+.ph{display:flex;align-items:center;gap:8px;height:36px;padding:0 8px}
+.ph b{font-size:14px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph .ic{color:#7d8189;padding:0 2px;display:grid;place-items:center}
+.pm{font-size:11px;color:#7d8189;padding:0 8px 6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.list{flex:1}
+.blk{padding:6px 8px;border-radius:10px;margin-bottom:2px}
+.blk:hover{background:#1e2024}.blk.on{background:#24262b}
+.top{display:flex;gap:10px;align-items:flex-start}
+.badge{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:11.5px;font-weight:700;color:#fff;flex:none}
+.badge.wide{background:none!important;border:1.6px dashed currentColor}
+.nm{display:flex;align-items:center;gap:6px;font-size:13px;line-height:17px}
+.nm b{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:11px;color:#7d8189;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.red{color:#e5534b;font-weight:600}.blue{color:#5b8def}
+.kids{margin:4px 0 0 10px;border-left:1.5px solid #2e3035;padding-left:10px}
+.a{display:flex;align-items:center;gap:8px;height:24px;font-size:12.5px;white-space:nowrap}
+.a .n{flex:1;overflow:hidden;text-overflow:ellipsis}
+.a.h{padding-left:14px;font-size:12px;color:#a7abb2}
+.a .r2{flex:none;font-size:11px}
+.a .n9{flex:none;font-size:9.5px;padding:0 3px;color:#8a8e96;border-color:#2e3035}
+.a[data-ag]{cursor:pointer;border-radius:6px;margin-left:-4px;padding-left:4px}.a[data-ag]:hover{background:#1e2024}
+.a.pk{background:#2f3340}.a.pk .n{color:#fff;font-weight:600}
+.mir{opacity:.55;font-style:italic}
+.bd{flex:none;padding:0 4px;height:15px;line-height:13px;border:1px solid #33363b;border-radius:4px;font-size:10px;color:#8a8e96}
+.tag{flex:none;font-size:10px;color:#9fb6e8;border:1px solid #2f3d5c;border-radius:4px;padding:0 4px;height:15px;line-height:13px}
+.ag{flex:none;font-size:11px;color:#7d8189}
+.mk{flex:none;width:12px;display:grid;place-items:center}
+.mk i{display:block;width:7px;height:7px;border-radius:50%}
+.mk .idle{border:1.5px solid #7d8189}.mk .done{background:#5b8def}.mk .need{background:#e5534b}
+.spin{display:block;width:11px;height:11px;border:1.6px solid #e3e3e3;border-right-color:transparent;border-radius:50%;animation:sp .9s linear infinite}
+.spin.s{width:8px;height:8px;border-width:1.4px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.q{border-top:1px solid #26282c;margin:8px -6px 0;padding:6px 6px 0}
+.qh{display:flex;font-size:11.5px;font-weight:500;color:#7d8189;height:26px;align-items:center;padding:0 8px}
+.qh span{flex:1}
+.qi{padding:4px 8px;border-radius:8px;cursor:pointer}.qi:hover{background:#1e2024}
+.qi .l1{display:flex;gap:8px;align-items:center;font-size:12.5px}
+.qi .l1 .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qi .l2{font-size:11px;color:#7d8189;padding-left:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.also{font-size:11px;color:#7d8189;padding:4px 8px}
+.also a{color:#e5534b;font-weight:600;text-decoration:none;cursor:pointer}
+.kb{font:10.5px "JetBrains Mono",monospace;border:1px solid #3a3d42;border-radius:4px;padding:0 4px;color:#c9ccd1}
+.foot{display:flex;flex-wrap:wrap;gap:10px;padding:8px 8px 2px;margin-top:8px;border-top:1px solid #26282c;font-size:11.5px;color:#8a8e96}
+.foot span{display:flex;align-items:center;gap:5px}
+.foot i{width:6px;height:6px;border-radius:50%;background:#9cc58a;display:block}.foot i.x{background:#55585e}
+.ov{padding:8px;border-radius:10px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}.ov:hover{background:#1e2024}
+.side .notes{font-size:14.5px;line-height:1.5;color:#c9ccd1;margin:0;padding:0;list-style:none}
+.side .notes li{padding:8px 0;border-bottom:1px solid #222428;margin:0;max-width:none}
+.side .notes b{color:#fff;font-weight:600}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.keys button{font:500 13px Inter,sans-serif;color:#e3e3e3;background:#1b1c20;border:1px solid #2d3035;border-radius:8px;padding:9px 12px;cursor:pointer;min-height:40px}
+.keys button:hover{background:#24262b}.keys button:focus-visible{outline:2px solid #5b8def}
+.keys button.on{border-color:#e3e3e3}
+.toast{background:#1b1c20;border:1px solid #2d3035;border-radius:9px;padding:10px 12px;font-size:12.5px;box-shadow:0 10px 30px #0008;margin-top:18px}
+.toast .t1{display:flex;gap:8px;align-items:center;font-weight:600}
+.toast .t2{color:#9a9ea6;font-size:11.5px;margin-top:3px}
+.tabbar{background:#141518;border:1px solid #26282c;border-radius:10px;height:40px;display:flex;align-items:center;gap:10px;padding:0 10px;font-size:13px;margin-top:18px;overflow:hidden;white-space:nowrap}
+.crumb{display:flex;align-items:center;gap:6px;padding-right:12px;border-right:1px solid #2a2c31;flex:none}
+.tab{padding:4px 10px;border-radius:6px;color:#a7abb2}.tab.on{background:#2a2c31;color:#fff}
+.dim{color:#7d8189}
+@media(max-width:900px){.figs{grid-template-columns:minmax(0,1fr)}.app{max-width:360px}}
+@media(max-width:600px){h2{font-size:21px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);flex:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="col">
+<h1>Projects sidebar: one panel per project, switched from a rail</h1>
+<p class="lede"><b>Proposed:</b> the sidebar shows one project at a time. A narrow <b>rail</b> on its left edge holds a mark per project (bworktech, mirrorlabs, Other) and an <b>All</b> overview; click a mark or press <span class="k">⌃1</span>…<span class="k">⌃9</span> to switch (<span class="k">⌃0</span> for All). Inside a project, <span class="k">⌘1</span>…<span class="k">⌘9</span> go straight to its agents, numbered down the panel. Switching also brings that project's last space to the front, so each project works like its own desk. The rail stays visible with a red count on any project that needs you, so nothing waits unseen.</p>
+<p class="note" style="margin-top:14px;max-width:780px"><b>Built 2026-12-10</b> (see README, "The Projects sidebar"). Where the build differs: the rail and the panel are one mod copy, so the keys reach it while the sidebar is shown or folded; no own toast, because Herdr already shows one when an agent needs you and clicking it moves the sidebar to that project; no <code>projects-split</code> layout, the stock <code>main</code> layout is the way back (cmd-shift-l); mute is still a follow-up.</p>
+</header>
+<nav class="nav scroll"><a href="#model">Model</a><a href="#rail">Rail and switching</a><a href="#panel">Inside a panel</a><a href="#alerts">Hearing from other panels</a><a href="#config">Config</a><a href="#build">How it is built</a><a href="#edges">Edge cases</a><a href="#phases">Phases</a><a href="#followups">Follow-ups</a><a href="#questions">Open questions</a></nav>
+</div>
+
+<section class="band" aria-label="Interactive sidebar mock-up">
+<div class="wrap">
+<div class="figs">
+<div>
+<p class="cap">Click the rail or press ⌃0–⌃3; click an agent or focus the mock-up and press 1–9 (stands in for ⌘, which the browser keeps)</p>
+<div class="app" id="app" tabindex="0" aria-label="Sidebar mock-up">
+<div class="rail" id="rail"></div>
+<div class="pan" id="pan"></div>
+</div>
+<p class="cap" style="margin-top:10px">Sessions are sample, except filamentmate and web-page, which are from the current screen.</p>
+</div>
+<div class="side">
+<p class="cap">What to look at</p>
+<ul class="notes">
+<li><b>Rail</b>: All on top, then one mark per project in config order, Other last. White bar and ring on the panel shown; <b>red count</b> for agents that need you; a small spinner when something works there and nothing waits.</li>
+<li><b>Numbers</b>: ⌃N on the rail marks, ⌘N at the end of each agent row (shown while ⌘ is held in Herdr; always here).</li>
+<li><b>Panel header</b>: project name, its machines, a bell to mute (follow-up), + for a new space in the project.</li>
+<li><b>Space blocks</b> as before: badge, name, machine, one summary line, agents hanging under, helpers one step in with a repo tag.</li>
+<li><b>Waiting for you</b> lists this project; <b>Also waiting</b> names the other panels with their key, so a glance tells you where to go next.</li>
+<li><b>All</b> is the overview: one row per project with its counts, and every waiting agent across projects.</li>
+</ul>
+<div class="keys" id="keys" aria-label="Switch panel">
+<button data-go="all">⌃0 All</button><button data-go="bw">⌃1 bworktech</button><button data-go="ml">⌃2 mirrorlabs</button><button data-go="oth">⌃3 Other</button>
+</div>
+<div class="toast"><div class="t1"><span class="mk"><i class="need"></i></span>bulk mapping fix needs you</div>
+<div class="t2">mirrorlabs › arb-service-api · mac</div>
+<div class="t2" style="margin-top:8px">Shown inside Herdr when the agent is in a panel you are not looking at. Click, or <span class="kb">⌃2</span>.</div></div>
+<div class="tabbar"><span class="crumb"><span class="badge" style="width:16px;height:16px;font-size:9.5px;background:#5b8def">B</span>bworktech <span class="dim">›</span> coreapp <span class="bd">dev-vm</span></span><span class="tab on">CLM-780 vault rotate</span><span class="tab">2</span></div>
+<p class="cap" style="margin-top:6px">The tab bar keeps the project and space of what is in front.</p>
+</div>
+</div>
+</div>
+</section>
+
+<div class="wrap"><div class="col">
+
+<h2 id="model">Model: panel, space, agent</h2>
+<table class="stack">
+<thead><tr><th>Level</th><th>What it is</th><th>Where it comes from</th></tr></thead>
+<tbody>
+<tr><td data-l="Level"><b>Panel</b></td><td data-l="What">One project (bworktech, mirrorlabs), or Other for every one-repo project, or All</td><td data-l="Source"><code>space-groups.json</code> folder rules, or a space moved there by hand</td></tr>
+<tr><td data-l="Level"><b>Space</b></td><td data-l="What">Herdr's space on one machine; at the project's root folder it is the Whole project space</td><td data-l="Source">Its first pane's live folder (not <code>space.folder</code>, often the home folder)</td></tr>
+<tr><td data-l="Level"><b>Agent</b></td><td data-l="What">An agent in one of the space's panes, helpers (<code>hc run</code>) under it</td><td data-l="Source"><code>agents()</code>, <code>terminals()</code>, <code>parent</code>, as now</td></tr>
+</tbody></table>
+<p>Every space is in exactly one panel. A helper stays under its starter even when it works in another project's folder; it then carries that repo's tag, and a faint copy shows in the other panel, so neither project hides it.</p>
+
+<h2 id="rail">Rail and switching</h2>
+<div class="scroll"><table>
+<thead><tr><th>Key</th><th>Does</th><th>Command</th></tr></thead>
+<tbody>
+<tr><td class="nw"><span class="k">⌃1</span>…<span class="k">⌃9</span></td><td>Show project N, in rail order (Other counts as one)</td><td><code>projects.panel:N</code></td></tr>
+<tr><td class="nw"><span class="k">⌃0</span></td><td>Show All</td><td><code>projects.panel:all</code></td></tr>
+<tr><td class="nw"><span class="k">⌘1</span>…<span class="k">⌘9</span></td><td>Go to agent N of the project shown: its space, tab and pane come to the front</td><td><code>projects.agent:N</code></td></tr>
+<tr><td class="nw"><span class="k">⌘⌃]</span> <span class="k">⌘⌃[</span></td><td>Next, previous project</td><td><code>projects.panel.next</code>, <code>.prev</code></td></tr>
+<tr><td class="nw"><span class="k">⌘]</span> <span class="k">⌘[</span></td><td>Next, previous agent, inside the project, helpers included</td><td><code>agent.next</code> (order set by the panel)</td></tr>
+<tr><td class="nw"><span class="k">⌘⌥J</span></td><td>Jump to the agent waiting longest, in any project</td><td><code>projects.next_waiting</code></td></tr>
+<tr><td class="nw"><span class="k">⌘⌥1</span>…<span class="k">⌘⌥9</span></td><td>Space N of the project shown (the job ⌃1–9 does today)</td><td><code>projects.space:N</code></td></tr>
+<tr><td class="nw"><span class="k">⌃Tab</span> <span class="k">⌘⇧]</span> <span class="k">⌘⇧[</span></td><td>Next, previous tab, as now (the job ⌘1–9 does today goes)</td><td><code>tab.next</code>, <code>tab.prev</code></td></tr>
+</tbody></table></div>
+<p><b>What this takes over</b> in today's <code>keys.json</code>: ⌃1–9 picks a space and ⌘1–9 picks a tab. Spaces keep a number key one step away (⌘⌥1–9, unused today) and tabs keep ⌃Tab and ⌘⇧[ ]; with agents numbered, picking a tab by number is rarely needed. ⌘⌥[ ] stays space next and previous, ⌘0 stays zoom reset. <code>install.sh</code> changes these bindings in the <code>projects</code> layout only (<code>layout:projects</code> in <code>keys.json</code>), so the stock <code>main</code> layout keeps Herdr's keys. macOS's own ⌃1–9 (Switch to Desktop N) is off on this Mac, so they reach Herdr, as they do today.</p>
+<ul>
+<li><b>Agent numbers</b>: the sessions of the project shown, top to bottom as the panel lists them: the Whole project space first, then each space's agents. Helpers, mirrors, Hidden and Starter gone get no number (reach them with ⌘[ ], a click or the queue). A small <span class="k">⌘N</span> shows at the end of each numbered row while ⌘ is held, and always in the tooltip.</li>
+<li><b>Past nine agents</b>: ⌘1–9 reach the first nine; the rest by ⌘[ ], the queue or a click.</li>
+</ul>
+<ul>
+<li><b>Switching a panel switches the desk.</b> It shows the space you last had in front in that panel (kept per panel), so the sidebar and the work area always agree. A panel with no space yet opens with + New space.</li>
+<li><b>Going to an agent</b> from anywhere (a notification, the queue, <span class="k">⌘⌥J</span>, the palette) switches the panel first.</li>
+<li><b>Sidebar folded</b> (<span class="k">⌘B</span>): the rail stays as the narrow view, with its counts. It replaces today's narrow rail of agent icons.</li>
+<li>The panel shown is remembered across restarts.</li>
+</ul>
+
+<h2 id="panel">Inside a panel</h2>
+<ul>
+<li><b>Header</b>: project name, the machines it has spaces on, bell (mute, follow-up), + New space in this project (its repos × machines).</li>
+<li><b>Whole project</b> space first (dashed badge), then spaces in your drag order. In Other, each one-repo project is a plain space block.</li>
+<li><b>Space block</b>: badge, name, machine; line 2 <i>1 needs you · 2 agents · 1 working · ⑂ branch</i> (branch only when not the default) or <i>1 tab · no agents</i>. Click switches to it; right-click: move to another project, rename, close.</li>
+<li><b>Agents</b> under it: status, title, <i>needs you</i> / <i>done</i> / age. <b>Helpers</b> one step in, with repo tag and machine badge when they differ from the starter's; click opens the split on the right, as now.</li>
+<li><b>Hidden</b> and <b>Starter gone</b> sessions at the end of their project's panel.</li>
+<li><b>Waiting for you</b>: this project's waiting agents and done helpers, then <i>Also waiting: mirrorlabs 1 ⌃2</i> for the other panels.</li>
+<li><b>Foot</b>: a dot per machine; click for New space there, Reconnect, Add machine.</li>
+</ul>
+
+<h2 id="alerts">Hearing from other panels</h2>
+<p>Panels hide the other projects, so the rail and the queue carry what is hidden. From quiet to loud:</p>
+<ol>
+<li><b>Rail count</b>: red number on the project's mark while any of its agents needs you; a spinner while something works and nothing waits.</li>
+<li><b>Also waiting</b> line in every panel's queue, with the key to go there.</li>
+<li><b>Toast inside Herdr</b> when Herdr is in front and the agent is in another panel: name, <i>project › space · machine</i>, click or key to go. Today nothing tells you while Herdr is in front.</li>
+<li><b>macOS notification</b> when Herdr is not in front, as now; the subtitle becomes <i>project › space · machine</i> and a click opens the right panel first.</li>
+</ol>
+<p>The Dock badge counts every panel. Done helpers (<i>read and close</i>) never toast; they show in their panel's queue only.</p>
+
+<h2 id="config">Config</h2>
+<p><code>~/.config/herdr-app/space-groups.json</code>: herdr-kit's file and rules (<code>~/x/**</code>: x and everything under it; <code>~/x/*</code>: its direct subfolders), plus a machine prefix and a colour. The order of <code>groups</code> is the rail order and the ⌃ number. It names local paths, so it stays out of this repo; the repo ships an example.</p>
+<pre>{
+  "groups": [
+    { "name": "bworktech", "colour": "#5b8def",
+      "folders": ["~/PycharmProjects/bworktech/**", "dev-vm:~/projects/bworktech/**"] },
+    { "name": "mirrorlabs", "colour": "#3fae6a",
+      "folders": ["~/PycharmProjects/mirrorlabs/**"] }
+  ]
+}</pre>
+<ul>
+<li>A space whose folder is the base of a <code>/**</code> rule is that project's Whole project space.</li>
+<li>Repo tag: the first folder below the base, worktrees folded in as <code>repoOf()</code> does now.</li>
+<li>Right-click a space → another project, kept in shared state; it stays there whatever the rules say.</li>
+<li>Read at start and on change (<code>watchFolder</code>). A file that does not parse: a toast, and every space goes to Other.</li>
+<li>Matching is by path only: no git call, so spaces on dev-vm and the Pi cost nothing.</li>
+</ul>
+
+<h2 id="build">How it is built</h2>
+<ul>
+<li><b>Layout</b>: the <code>sidebar</code> column becomes a row of two blocks, <code>rail</code> (52 px, mod <code>projects</code> with <code>{ role: "rail" }</code>) and <code>panel</code> (the rest, <code>{ role: "panel" }</code>). The Spaces block and today's Projects block go. The two-list layout stays as <code>projects-split</code>, to switch back with ⌘⇧L.</li>
+<li><b>One mod, two roles</b>, as herdr-kit's <code>viewbar</code> does (<code>bar</code>, <code>side</code>), so both share one model file without copying. The shown panel and the last space per panel live in shared state (<code>projects.panel</code>, <code>projects.last</code>), which the tab bar mod reads for its crumb.</li>
+<li><b>Commands</b> registered by the mod (<code>projects.panel:N</code> and the rest), bound in <code>keys.json</code> by <code>install.sh</code>, which leaves any key you already use alone.</li>
+<li><b>Switch</b> = set <code>projects.panel</code>, then <code>space.select</code> the panel's last space. Going to an agent sets the panel, then <code>agent.focus</code>.</li>
+<li><b>Notifications</b>: the needs-you watch that already runs every 2 s adds the toast (Herdr active, agent's panel not shown) and the project in the subtitle.</li>
+</ul>
+<p class="note">To check before building: that a mod can register commands for <code>keys.json</code> (herdr-kit's <code>viewbar.flip</code> suggests yes), and that ⌃1–9 and ⌘1–9 can be rebound to the mod's commands inside one layout.</p>
+
+<h2 id="edges">Edge cases</h2>
+<ul>
+<li><b>Same repo on two machines</b> (web-page): two blocks in the same panel, different machine badge.</li>
+<li><b>A helper in another project's folder</b>: listed under its starter; faint copy and rail count in the other project's panel.</li>
+<li><b>One space with tabs in two projects</b>: the space goes by its first pane; agents in the other folder carry their repo tag.</li>
+<li><b>A project with no spaces</b>: its mark stays on the rail, dimmed; the panel offers + New space.</li>
+<li><b>Machine offline</b>: its spaces stay, dimmed; the foot dot turns grey.</li>
+<li><b>More than nine projects</b>: ⌃ digits reach the first nine; the rest by click, ⌘⌃[ ] or the palette.</li>
+</ul>
+
+<h2 id="phases">Phases</h2>
+<ol>
+<li><b>Groups and alerts in the current panel.</b> Read <code>space-groups.json</code>, group the Projects panel by project, Whole project, repo tags, project in the notification subtitle. Spaces list untouched.</li>
+<li><b>Rail and panels.</b> The new layout, switching, ⌃1–9 projects and ⌘1–9 agents, last space per panel, Also waiting, toast, tab-bar crumb.</li>
+<li><b>All overview and jumps.</b> All panel, <span class="k">⌘⌥J</span>, ⌘⌥1–9 spaces, mirror rows.</li>
+</ol>
+
+<h2 id="followups">Follow-ups</h2>
+<ul>
+<li><b>Mute a project</b>: right-click its rail mark or the bell: for 1 hour, until tomorrow 9:00, or until unmuted. Muted means quiet, not hidden: no toast, notification, Dock or rail count; the mark dims with a struck bell; when the mute ends, the agents still waiting post one notification together.</li>
+<li><b>Agent kinds in the queue</b> (approve, answer, review) and a one-sentence reason, from Claude Code hooks, as herdr-kit does.</li>
+</ul>
+
+<h2 id="questions">Open questions</h2>
+<ol>
+<li>Should switching a panel always switch the desk (shown here), or only the sidebar, with the work area staying where it is?</li>
+<li>One Other panel for all one-repo projects, or can a one-repo project (filamentmate) get its own rail mark when you add it to the config?</li>
+<li>Keep All, or is the rail with its counts enough?</li>
+<li>Rail on the left edge (shown), or a row of chips at the top of the sidebar (no extra width, but no narrow view and less room for counts)?</li>
+</ol>
+<div style="height:48px"></div>
+</div></div>
+
+<script>
+{
+  const P = [
+    { id: "all", name: "All", mark: "◫", cls: "all", key: "0" },
+    { id: "bw", name: "bworktech", mark: "B", colour: "#5b8def", key: "1", machines: ["mac", "dev-vm"],
+      spaces: [
+        { name: "Whole project", wide: true, m: "mac", meta: "1 agent · 1 working · 2 helpers",
+          agents: [{ n: "coord", s: "working", age: "3h", helpers: [{ n: "impl-clm812", s: "working", tag: "coreapp", m: "dev-vm" }, { n: "review-webfe", s: "done", tag: "webfe" }] }] },
+        { name: "coreapp", L: "C", c: "#22a99a", m: "dev-vm", on: true, meta: '<span class="red">1 needs you</span> · 1 agent · ⑂ dev',
+          agents: [{ n: "CLM-780 vault rotate", s: "blocked" }], mirror: "impl-clm812 · for coord" },
+        { name: "coreapp-clm780", L: "C", c: "#22a99a", m: "mac", meta: "⑂ CLM-780 · 1 tab · no agents" },
+        { name: "system-composer", L: "S", c: "#e3814f", m: "dev-vm", meta: "1 agent · 1 done", agents: [{ n: "composer-tests", s: "done" }] }],
+      waiting: [{ n: "CLM-780 vault rotate", s: "blocked", where: "coreapp · dev-vm", kind: "needs you", t: "#1" }, { n: "review-webfe", s: "done", where: "webfe, for coord", kind: "read and close", t: "6m" }] },
+    { id: "ml", name: "mirrorlabs", mark: "M", colour: "#3fae6a", key: "2", machines: ["mac"],
+      spaces: [
+        { name: "arb-service-api", L: "A", c: "#3fae6a", m: "mac", on: true, meta: '<span class="red">1 needs you</span> · 1 agent · 1 helper',
+          agents: [{ n: "bulk mapping fix", s: "blocked", helpers: [{ n: "impl-tests", s: "done" }] }] },
+        { name: "admin_panel_ui", L: "A", c: "#d9649a", m: "mac", meta: "1 agent · 1 working", agents: [{ n: "table filters", s: "working", age: "12m" }] },
+        { name: "arb-system-service", L: "A", c: "#e3814f", m: "mac", meta: "2 tabs · no agents" }],
+      waiting: [{ n: "bulk mapping fix", s: "blocked", where: "arb-service-api · mac", kind: "needs you", t: "#1" }] },
+    { id: "oth", name: "Other", mark: "…", cls: "oth", key: "3", machines: ["mac", "dev-vm"],
+      spaces: [
+        { name: "filamentmate", L: "F", c: "#8b7cf6", m: "dev-vm", meta: "1 agent", agents: [{ n: "filament-coord", s: "idle", age: "7h" }] },
+        { name: "herdr-config", L: "H", c: "#d9649a", m: "mac", on: true, meta: "1 agent · 1 working", agents: [{ n: "Projects panels design", s: "working", age: "2m" }] },
+        { name: "web-page", L: "W", c: "#5b8def", m: "mac", meta: "1 tab · no agents" },
+        { name: "web-page", L: "W", c: "#3fae6a", m: "dev-vm", meta: "1 agent", agents: [{ n: "Kaneo OP-1 own page design", s: "idle", age: "14h" }] }],
+      waiting: [] }];
+  const projects = P.filter((p) => p.id !== "all");
+  const needs = (p) => (p.waiting ?? []).filter((w) => w.s === "blocked").length;
+  const working = (p) => (p.spaces ?? []).some((s) => (s.agents ?? []).some((a) => a.s === "working" || (a.helpers ?? []).some((h) => h.s === "working")));
+  const agentsIn = (p) => p.spaces.reduce((n, s) => n + (s.agents ?? []).length, 0);
+  const mk = (s) => s === "working" ? '<span class="mk"><b class="spin"></b></span>' : `<span class="mk"><i class="${s === "blocked" ? "need" : s}"></i></span>`;
+  const right = (a) => a.s === "blocked" ? '<span class="r2 red">needs you</span>' : a.s === "done" ? '<span class="r2 blue">done</span>' : a.age ? `<span class="ag">${a.age}</span>` : "";
+  const bell = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+  const block = (s, p) => {
+    const badge = s.wide ? `<span class="badge wide" style="color:${p.colour}">${p.mark}</span>` : `<span class="badge" style="background:${s.c}">${s.L}</span>`;
+    const kids = (s.agents ?? []).map((a) => { const i = ++num; return `<div class="a${i === pick ? " pk" : ""}" data-ag="${i}">${mk(a.s)}<span class="n">${a.n}</span>${right(a)}${i <= 9 ? `<span class="kb n9">⌘${i}</span>` : ""}</div>` +
+      (a.helpers ?? []).map((h) => `<div class="a h">${mk(h.s)}<span class="n">${h.n}</span>${h.tag ? `<span class="tag">${h.tag}</span>` : ""}${h.m ? `<span class="bd">${h.m}</span>` : ""}${h.s === "done" ? '<span class="r2 blue">done</span>' : ""}</div>`).join(""); }).join("") +
+      (s.mirror ? `<div class="a mir"><span class="mk"><b class="spin"></b></span><span class="n">${s.mirror}</span></div>` : "");
+    return `<div class="blk${s.on ? " on" : ""}"><div class="top">${badge}<div style="flex:1;min-width:0"><div class="nm"><b>${s.name}</b><span class="bd">${s.m}</span></div><div class="meta">${s.meta}</div></div></div>${kids ? `<div class="kids">${kids}</div>` : ""}</div>`;
+  };
+  const qitem = (w, p) => `<div class="qi"${p ? ` data-go="${p.id}"` : ""}><div class="l1">${mk(w.s)}<span class="n">${w.n}</span><span class="ag">${w.t}</span></div><div class="l2"><span class="${w.s === "blocked" ? "red" : "blue"}">${w.kind}</span> · ${p ? p.name + " › " : ""}${w.where}</div></div>`;
+  const foot = '<div class="foot"><span><i></i>This computer</span><span><i></i>dev-vm</span><span><i class="x"></i>pi</span></div>';
+  const rail = document.getElementById("rail"), pan = document.getElementById("pan"), keys = document.getElementById("keys");
+  let shown = "bw";
+  try { shown = localStorage.getItem("hp.panel") || "bw"; } catch (e) {}
+  let num = 0, pick = 0;
+  const draw = () => {
+    num = 0;
+    rail.innerHTML = P.map((p, i) => {
+      const n = p.id === "all" ? 0 : needs(p);
+      const style = p.colour ? `background:${p.colour}` : "";
+      const extra = n ? `<span class="cnt">${n}</span>` : p.id !== "all" && working(p) ? '<span class="spin2"><b class="spin s"></b></span>' : "";
+      return `${i === 1 ? '<div class="rsep"></div>' : ""}<button class="rb ${p.cls ?? ""}${p.id === shown ? " on" : ""}" style="${style}" data-go="${p.id}" title="${p.name} · ⌃${p.key}" aria-label="${p.name}">${p.mark}${extra}</button><span class="rk">⌃${p.key}</span>`;
+    }).join("") + '<div class="rsp"></div><button class="rb all" title="New project" aria-label="New project">+</button>';
+    for (const b of keys.querySelectorAll("button")) b.classList.toggle("on", b.dataset.go === shown);
+    const p = P.find((x) => x.id === shown) ?? P[1];
+    if (p.id === "all") {
+      const all = projects.flatMap((x) => x.waiting.map((w) => [w, x]));
+      pan.innerHTML = `<div class="ph"><b>All projects</b></div><div class="pm">${projects.length} panels · ${projects.reduce((n, x) => n + x.spaces.length, 0)} spaces</div><div class="list">` +
+        projects.map((x) => `<div class="ov" data-go="${x.id}"><span class="badge" style="background:${x.colour ?? "#26282c"}">${x.mark}</span><div style="flex:1;min-width:0"><div class="nm"><b>${x.name}</b><span class="kb">⌃${x.key}</span></div><div class="meta">${needs(x) ? `<span class="red">${needs(x)} needs you</span> · ` : ""}${x.spaces.length} spaces · ${agentsIn(x)} agents${working(x) ? " · working" : ""}</div></div></div>`).join("") +
+        `</div><div class="q"><div class="qh"><span>Waiting for you</span><b class="red">${all.filter(([w]) => w.s === "blocked").length}</b></div>${all.map(([w, x]) => qitem(w, x)).join("")}</div>${foot}`;
+    } else {
+      const others = projects.filter((x) => x.id !== p.id && needs(x));
+      pan.innerHTML = `<div class="ph"><b>${p.name}</b><span class="ic" title="Mute (follow-up)">${bell}</span><span class="ic" title="New space in ${p.name}">+</span></div><div class="pm">${p.machines.map((m) => `<span class="bd">${m}</span>`).join("")}<span>${p.spaces.length} spaces</span></div><div class="list">${p.spaces.map((s) => block(s, p)).join("")}</div>` +
+        `<div class="q"><div class="qh"><span>Waiting for you</span>${needs(p) ? `<b class="red">${needs(p)}</b>` : '<span style="flex:none">0 here</span>'}</div>${p.waiting.map((w) => qitem(w)).join("")}` +
+        (others.length ? `<div class="also">Also waiting: ${others.map((x) => `<a data-go="${x.id}">${x.name} ${needs(x)}</a> <span class="kb">⌃${x.key}</span>`).join(" · ")}</div>` : "") + `</div>${foot}`;
+    }
+  };
+  const go = (id) => { if (!P.some((p) => p.id === id)) return; shown = id; try { localStorage.setItem("hp.panel", id); } catch (e) {} draw(); };
+  const choose = (i) => { pick = i; draw(); };
+  document.addEventListener("click", (e) => { const a = e.target.closest("[data-ag]"); if (a) { choose(+a.dataset.ag); return; } const t = e.target.closest("[data-go]"); if (t) { pick = 0; go(t.dataset.go); } });
+  const byKey = (k) => P.find((p) => p.key === k)?.id;
+  document.getElementById("app").addEventListener("keydown", (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (/^[1-9]$/.test(e.key)) { choose(+e.key); e.preventDefault(); } });
+  document.addEventListener("keydown", (e) => { if (e.ctrlKey && !e.metaKey && !e.altKey) { const id = byKey((e.code || "").replace("Digit", "")); if (id) { pick = 0; go(id); e.preventDefault(); } } });
+  draw();
+}
+</script>
+</body>
+</html>

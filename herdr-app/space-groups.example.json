@@ -1,0 +1,19 @@
+{
+  "// how": [
+    "Projects for the rail of the Projects sidebar, in rail order (ctrl-1, ctrl-2, ...; Other comes last).",
+    "A space goes to the first project whose folder pattern matches where its first terminal is.",
+    "`~/x/**`: x and everything under it (x itself is the project's Whole project space);",
+    "`~/x/*`: x's direct subfolders; anything else: that folder only. `~` is any home folder.",
+    "Start a pattern with a machine name and a colon (`dev-vm:~/src/acme/**`) to match only there;",
+    "without one it matches on every machine. `colour` is optional (#rrggbb).",
+    "Spaces that match nothing go to Other. Right-click a space to move it to a project by hand.",
+    "`workspaces`: where each machine keeps its projects, for the list a long press on a machine's + opens",
+    "(default ~/PycharmProjects on this computer, ~/projects elsewhere; \"*\" is every other machine).",
+    "`machines`: a colour per machine for its labels (default: mac cyan, dev-vm orange, pi yellow, others from the name)."
+  ],
+  "groups": [
+    { "name": "acme", "colour": "#5b8def", "folders": ["~/code/acme/**", "dev-vm:~/src/acme/**"]}
+  ],
+  "workspaces": {"mac": "~/PycharmProjects", "*": "~/projects"},
+  "machines": {"mac": "#23a0bd", "dev-vm": "#e17619", "pi": "#e0b83a"}
+}
