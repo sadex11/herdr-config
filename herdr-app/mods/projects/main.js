@@ -104,6 +104,15 @@ export default class Projects extends View {
     this.shown = null;
     try { this.shown = localStorage.getItem("projects.panel"); } catch {}
     this.last = {};
+    // Agents that need you and that you looked at (focused) without answering: their rows get a
+    // tint once you move on, a reminder to come back. Cleared when they stop waiting.
+    this.seen = new Set();
+    try { this.seen = new Set(JSON.parse(localStorage.getItem("projects.seen") ?? "[]")); } catch {}
+    // The same for agents that finished: seen done (or seen finishing) and given no new work yet.
+    // Herdr turns "done" into "idle" once it is looked at, so the last status is kept to see that.
+    this.seenDone = new Set();
+    try { this.seenDone = new Set(JSON.parse(localStorage.getItem("projects.seenDone") ?? "[]")); } catch {}
+    this.prevStatus = new Map();
     try { this.last = JSON.parse(localStorage.getItem("projects.last") ?? "{}") ?? {}; } catch {}
     this.width = 300;
     this.prevSpace = null;
@@ -144,6 +153,7 @@ export default class Projects extends View {
       // Ages tick while the window is in front; the crumb and the panel follow the focus.
       cx.timer.every(30000, (cx) => { if (window()?.visible) cx.notify(); });
       cx.timer.every(400, () => this.follow());
+      cx.timer.every(500, (cx) => this.watchSeen(cx));
       cx.timer.every(200, (cx) => this.runDesk(cx));
       // Needs-you watch: runs while hidden too.
       this.waiting = null;
@@ -172,6 +182,8 @@ export default class Projects extends View {
       localStorage.setItem("projects.last", JSON.stringify(this.last));
       localStorage.setItem("projects.history", JSON.stringify(this.history));
       localStorage.setItem("projects.folded", JSON.stringify([...this.folded]));
+      localStorage.setItem("projects.seen", JSON.stringify([...this.seen]));
+      localStorage.setItem("projects.seenDone", JSON.stringify([...this.seenDone]));
     } catch {}
   }
 
@@ -220,7 +232,7 @@ export default class Projects extends View {
     });
     const projects = new Map(panelNames(this.config).filter((n) => n !== ALL).map((name) => [name, {
       name, colour: this.config.groups.find((g) => g.name === name)?.colour ?? null,
-      spaces: [], hidden: [], orphans: [], mirrors: [], waiting: [],
+      spaces: [], hidden: [], orphans: [], mirrors: [], waiting: [], done: [],
     }]));
     const project = (name) => projects.get(name) ?? projects.get(OTHER);
     const spaceRows = new Map();
@@ -272,17 +284,23 @@ export default class Projects extends View {
       p.spaces.sort((x, y) => bySpace({ wide: x.wide, name: x.s.name, machine: x.machine, index: x.s.index }, { wide: y.wide, name: y.s.name, machine: y.machine, index: y.s.index }));
       for (const row of p.spaces) row.roots.sort((x, y) => compareAgents({ name: this.name(x.a), address: x.a.address }, { name: this.name(y.a), address: y.a.address }));
     }
-    // Waiting: who needs you (agents and helpers), and helpers that are done (read and close).
+    // Waiting: who needs you (agents and helpers). Done: agents that finished (not looked at yet, or
+    // looked at and given no new work) and helpers that are done (read and close).
     const now = Date.now();
     for (const p of projects.values()) {
-      const add = (k, status, space, isPane, kind) => p.waiting.push({ address: k.address, name: k.name || k.template || clean(k.title) || k.address, status, space, machine: machineOf(k.address), pane: isPane, kind, since: k.status_ms ?? now });
+      const add = (k, status, space, isPane, kind, list = p.waiting) => list.push({ address: k.address, name: k.name || k.template || clean(k.title) || k.address, status, space, machine: machineOf(k.address), pane: isPane, kind, since: k.status_ms ?? now });
       for (const s of p.spaces) for (const r of s.roots) {
-        if (r.a.status === "blocked") p.waiting.push({ address: r.a.address, name: this.name(r.a), status: "blocked", space: s.s.name, machine: r.machine, pane: true, kind: "needs you", since: r.a.since ?? now });
+        const item = (status, kind) => ({ address: r.a.address, name: this.name(r.a), status, space: s.s.name, machine: r.machine, pane: true, kind, since: r.a.since ?? now });
+        if (r.a.status === "blocked") p.waiting.push(item("blocked", "needs you"));
+        else if (r.a.status === "done") p.done.push(item("done", "finished"));
+        else if (r.a.status === "idle" && this.seenDone.has(r.a.address)) p.done.push(item("done", "seen, no new work yet"));
         for (const h of r.helpers) {
-          if (h.status === "blocked") add(h.k, "blocked", s.s.name, Boolean(h.k.labels?.["herdr.space"]), "needs you");
-          else if (h.status === "done") add(h.k, "done", s.s.name, Boolean(h.k.labels?.["herdr.space"]), "read and close");
+          const isPane = Boolean(h.k.labels?.["herdr.space"]);
+          if (h.status === "blocked") add(h.k, "blocked", s.s.name, isPane, "needs you");
+          else if (h.status === "done") add(h.k, "done", s.s.name, isPane, "read and close", p.done);
         }
       }
+      p.done.sort((x, y) => y.since - x.since);
       for (const h of p.hidden) if (h.status === "blocked") add(h.k, "blocked", "hidden", false, "needs you");
       for (const o of p.orphans) if (o.status === "blocked") add(o.k, "blocked", "starter gone", false, "needs you");
       p.waiting.sort((x, y) => (x.status === "blocked" ? 0 : 1) - (y.status === "blocked" ? 0 : 1) || x.since - y.since);
@@ -650,6 +668,38 @@ export default class Projects extends View {
     return null;
   }
 
+  // The agents in front: focused, or shown in a peek.
+  inFront() {
+    const f = focused();
+    return new Set([f?.agent, f?.shown, f?.terminal].filter(Boolean));
+  }
+
+  watchSeen(cx) {
+    const status = new Map(agents().map((a) => [a.address, a.status]));
+    for (const k of terminals()) if (k.state === "live" && !status.has(k.address)) status.set(k.address, statusOfTerminal(k));
+    const front = this.inFront();
+    let changed = false;
+    for (const address of front) {
+      const now = status.get(address), before = this.prevStatus.get(address);
+      if (now === "blocked" && !this.seen.has(address)) { this.seen.add(address); changed = true; }
+      // Finished and looked at: "done" in front, or turned idle while in front after done or working.
+      if ((now === "done" || (now === "idle" && (before === "done" || before === "working"))) && !this.seenDone.has(address)) { this.seenDone.add(address); changed = true; }
+    }
+    for (const address of [...this.seen]) if (status.get(address) !== "blocked") { this.seen.delete(address); changed = true; }
+    for (const address of [...this.seenDone]) {
+      const now = status.get(address);
+      if (!now || now === "working" || now === "blocked") { this.seenDone.delete(address); changed = true; }
+    }
+    this.prevStatus = status;
+    if (changed) { this.save(); cx.notify(); }
+  }
+
+  // Finished, looked at, no new work yet, and not in front now.
+  laterDone(address, front) { return this.seenDone.has(address) && !front.has(address); }
+
+  // Looked at, still waiting, and not in front now.
+  later(address, front) { return this.seen.has(address) && !front.has(address); }
+
   rootRow(t, row, r, n, now, shownAgent) {
     const { a, helpers } = r;
     const key = `agent:${a.address}`;
@@ -658,10 +708,13 @@ export default class Projects extends View {
       : a.status === "done" ? div().flex_none().text_size(11).text_color(t.done).child("done")
       : div().flex_none().text_size(11).text_color(t.dim).child(age(now - (a.since ?? now)));
     const done = helpers.filter((h) => h.status === "done").length;
+    const later = this.later(a.address, this.inFront());
     return h_flex().id(`p-agent-${a.address}`).h(26).px(6).gap(7).rounded(6).flex_none().items_center()
       .when(a.focused || shownAgent === a.address, (el) => el.bg(t.selected))
+      .when(later, (el) => el.bg(`${t.blocked}29`))
+      .when(!later && a.status !== "blocked" && this.laterDone(a.address, this.inFront()), (el) => el.bg(`${t.done}29`))
       .hover((s) => s.bg(t.hover)).cursor_pointer()
-      .tooltip([this.name(a), a.tab_name && `tab ${a.tab_name}`, a.address, n <= 9 && `⌘${n}`].filter(Boolean).join(" · "))
+      .tooltip([this.name(a), later && "seen, still waiting for your answer", this.laterDone(a.address, this.inFront()) && "finished, seen, no new work yet", a.tab_name && `tab ${a.tab_name}`, a.address, n <= 9 && `⌘${n}`].filter(Boolean).join(" · "))
       .on_click((_e, cx) => { cx.stop_propagation(); run("agent.focus", { terminal: a.address }); })
       .child(mark(t, a.status))
       .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(a.status === "idle" && !a.focused ? t.muted : t.foreground).child(this.name(a)))
@@ -710,7 +763,10 @@ export default class Projects extends View {
     const w = row ? this.where(t, row, where) : null;
     return h_flex().id(`p-${opts.mirror ? "mirror" : "helper"}-${k.address}`).h(24).pl(opts.flat ? 6 : 14).pr(6).gap(0).rounded(6).flex_none().items_center()
       .when(Boolean(opts.mirror), (el) => el.opacity(0.55).italic())
-      .when(k.address === shownAgent, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover)).cursor_pointer()
+      .when(k.address === shownAgent, (el) => el.bg(t.selected))
+      .when(!opts.mirror && status === "blocked" && this.later(k.address, this.inFront()), (el) => el.bg(`${t.blocked}29`))
+      .when(!opts.mirror && status !== "blocked" && this.laterDone(k.address, this.inFront()), (el) => el.bg(`${t.done}29`))
+      .hover((s) => s.bg(t.hover)).cursor_pointer()
       .tooltip([k.address, k.template && `template ${k.template}`, cwdOf(k), opts.orphan ? "starter gone: close it if it is not needed"
         : isShell(k) ? "click: show it" : hasPane ? "click again to hide the split (keeps running)" : "click: open in a split on the right"].filter(Boolean).join(" · "))
       .on_click((_e, cx) => { cx.stop_propagation(); this.openHelper(k, opts.orphan ? null : root, hasPane, cx); })
@@ -810,7 +866,9 @@ export default class Projects extends View {
       .child(h_flex().h(24).px(8).items_center().text_size(11.5).font_medium().text_color(t.dim)
         .child(div().flex_1().child("Waiting for you"))
         .child(div().text_color(needs ? t.blocked : t.dim).when(needs > 0, (el) => el.font_semibold()).child(needs ? String(needs) : p ? "0 here" : "0")))
-      .children(items.slice(0, 6).map((w, i) => v_flex().id(`p-wait-${w.address}`).px(8).py(3).rounded(7).cursor_pointer().hover((s) => s.bg(t.hover))
+      .children(items.slice(0, 6).map((w, i) => v_flex().id(`p-wait-${w.address}`).px(8).py(3).rounded(7).cursor_pointer()
+        .when(w.status === "blocked" && this.later(w.address, this.inFront()), (el) => el.bg(`${t.blocked}29`).tooltip("Seen, still waiting for your answer"))
+        .hover((s) => s.bg(t.hover))
         .on_click(() => this.go(w))
         .child(h_flex().gap(8).items_center().text_size(12.5)
           .child(mark(t, w.status))
@@ -824,6 +882,27 @@ export default class Projects extends View {
         .children(others.map((x) => h_flex().id(`p-also-${x.name}`).gap(3).cursor_pointer().text_color(t.blocked).font_semibold()
           .on_click((_e, cx) => { this.switchPanel(x.name); cx.notify(); })
           .child(`${x.name} ${x.needs}`).child(keyHint(t, `⌃${names.indexOf(x.name)}`))))));
+  }
+
+  doneList(t, m, p, now) {
+    const items = p ? p.done : [...m.projects.values()].flatMap((x) => x.done.map((w) => ({ ...w, project: x.name }))).sort((x, y) => y.since - x.since);
+    if (!items.length) return null;
+    const front = this.inFront();
+    return v_flex().flex_none().mt(2).pt(4).border_t_1().border_color(t.border).gap(1)
+      .child(h_flex().h(24).px(8).items_center().text_size(11.5).font_medium().text_color(t.dim)
+        .child(div().flex_1().child("Done"))
+        .child(div().text_color(t.done).child(String(items.length))))
+      .children(items.slice(0, 5).map((w) => v_flex().id(`p-done-${w.address}`).px(8).py(3).rounded(7).cursor_pointer()
+        .when(this.laterDone(w.address, front), (el) => el.bg(`${t.done}29`).tooltip("Finished, seen, no new work yet"))
+        .hover((s) => s.bg(t.hover))
+        .on_click(() => this.go(w))
+        .child(h_flex().gap(8).items_center().text_size(12.5)
+          .child(mark(t, "done"))
+          .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(w.name))
+          .child(div().flex_none().text_size(11).text_color(t.dim).child(age(now - w.since))))
+        .child(div().pl(20).truncate().text_size(11).text_color(t.dim)
+          .child(`${w.kind} · ${[w.project && w.project !== OTHER ? `${w.project} › ${w.space}` : w.space, w.machine].filter(Boolean).join(" · ")}`))))
+      .when(items.length > 5, (el) => el.child(div().px(8).text_size(11).text_color(t.dim).child(`and ${items.length - 5} more`)));
   }
 
   machineStrip(t) {
@@ -891,6 +970,7 @@ export default class Projects extends View {
                 .when(p.needs > 0, (el) => el.child(div().text_color(t.blocked).font_semibold().child(`${p.needs} needs you`)).child("·"))
                 .child(div().truncate().child([plural(p.spaces.length, "space"), plural(p.agents, "agent"), p.working && "working"].filter(Boolean).join(" · "))))))))
         .child(this.waitingList(t, m, null, now))
+        .when(Boolean(this.doneList(t, m, null, now)), (el) => el.child(this.doneList(t, m, null, now)))
         .when(Boolean(this.machineStrip(t)), (el) => el.child(this.machineStrip(t)));
     }
     const p = m.projects.get(shown);
@@ -929,6 +1009,7 @@ export default class Projects extends View {
           .child(shown === OTHER ? "No spaces outside your projects." : "No spaces here yet: + opens one in the project's folder.")))
         .children([...rows, ...hidden, ...orphans, ...mirrors]))
       .child(this.waitingList(t, m, p, now))
+      .when(Boolean(this.doneList(t, m, p, now)), (el) => el.child(this.doneList(t, m, p, now)))
       .when(Boolean(this.machineStrip(t)), (el) => el.child(this.machineStrip(t)));
   }
 

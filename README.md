@@ -125,6 +125,14 @@ plain new space (on that machine).
 bar drops the tabs of the space underneath, so nothing of the previous project stays in view. It takes the keyboard
 while shown; the panes come back as soon as the project has a space, or you go to another project.
 
+**Seen, not answered**: an agent or helper that needs you, which you went to (focused or peeked) and left without
+answering, gets a tinted row, in the panel and in Waiting for you, as a reminder to come back. The tint goes when it
+stops waiting.
+The same for work that finished: an agent you saw finish (or saw while done) and gave no new work keeps a row tinted
+in the done colour until it works or asks again. Under Waiting for you, **Done** lists the agents that finished (not
+looked at yet, or seen with no new work) and the helpers to read and close, newest first; it shows only when there is
+one.
+
 **All** lists every project with its counts and everything that waits, across projects.
 
 **The tab bar** shows the project and space in front (`acme › core · dev-vm`).
