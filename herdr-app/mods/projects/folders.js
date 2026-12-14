@@ -1,6 +1,6 @@
 // The folders popup: a long press on a machine's + (panel header, machine list) opens it with
 // props { menu: "folders", machine }. It lists the folders in that machine's projects folder
-// (workspaceRoot: ~/PycharmProjects here, ~/projects elsewhere, or space-groups.json's `workspaces`),
+// (workspaceRoot: ~/projects, or space-groups.json's `workspaces`),
 // filtered as you type. A folder opens as a new space with Claude Code (click, Enter) or a plain
 // shell; one with an open space there goes to it on click. › steps into a folder (a project that
 // holds several repos), ‹ goes back up.

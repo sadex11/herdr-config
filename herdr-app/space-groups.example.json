@@ -8,12 +8,12 @@
     "without one it matches on every machine. `colour` is optional (#rrggbb).",
     "Spaces that match nothing go to Other. Right-click a space to move it to a project by hand.",
     "`workspaces`: where each machine keeps its projects, for the list a long press on a machine's + opens",
-    "(default ~/PycharmProjects on this computer, ~/projects elsewhere; \"*\" is every other machine).",
+    "(default ~/projects on every machine; \"*\" is every other machine).",
     "`machines`: a colour per machine for its labels (default: mac cyan, dev-vm orange, pi yellow, others from the name)."
   ],
   "groups": [
     { "name": "acme", "colour": "#5b8def", "folders": ["~/code/acme/**", "dev-vm:~/src/acme/**"]}
   ],
-  "workspaces": {"mac": "~/PycharmProjects", "*": "~/projects"},
+  "workspaces": {"*": "~/projects"},
   "machines": {"mac": "#23a0bd", "dev-vm": "#e17619", "pi": "#e0b83a"}
 }

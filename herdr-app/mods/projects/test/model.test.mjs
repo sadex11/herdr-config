@@ -95,7 +95,7 @@ test("addGroup appends one project per line and keeps other keys", async () => {
 
 test("workspaceRoot and folderList", async () => {
   const { workspaceRoot, folderList } = await import("../model.js");
-  assert.equal(workspaceRoot(parseConfig(""), "mac"), "~/PycharmProjects");
+  assert.equal(workspaceRoot(parseConfig(""), "mac"), "~/projects");
   assert.equal(workspaceRoot(parseConfig(""), "dev-vm"), "~/projects");
   const c = parseConfig(JSON.stringify({ groups: [], workspaces: { local: "~/code/", "*": "~/src", pi: "/srv/p" } }));
   assert.equal(workspaceRoot(c, "mac"), "~/code");
