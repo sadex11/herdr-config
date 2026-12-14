@@ -111,7 +111,7 @@ another repo also shows, faint, in that repo's space ("for coord"). Then **Hidde
 the other projects. Under the project's name, a **+ button per machine** (`+ mac`, `+ dev-vm`, `+ pi`; brighter where the
 project already has a space) opens the same dialog as the header's + with that machine chosen; the machine list at the
 foot does too. **Hold** a machine's + (about half a second) to list the folders in that machine's projects folder
-(`~/PycharmProjects` on this computer, `~/projects` elsewhere; set `workspaces` in `space-groups.json` to change it):
+(`~/projects` on every machine; set `workspaces` in `space-groups.json` to change it):
 type to filter, click a folder (or Enter) for a new space with Claude Code there, Shell for a plain one, › to look
 inside it; a folder with an open space goes to that space. The + in the header starts a **new task**
 in the project: pick the machine (the ones that have the project's folder are marked, unreachable ones are off), where

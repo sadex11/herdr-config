@@ -91,11 +91,11 @@ export function machineColour(config, machine) {
 }
 
 // Where a machine keeps its projects, for the folders list a long press on a machine's + opens:
-// space-groups.json's `workspaces` ({ "mac": "~/PycharmProjects", "dev-vm": "~/projects" }, "*" for
-// every other machine), else ~/PycharmProjects here and ~/projects elsewhere.
+// space-groups.json's `workspaces` ({ "mac": "~/projects", "dev-vm": "~/projects" }, "*" for
+// every other machine), else ~/projects on every machine (DS-15: the Mac moved off ~/PycharmProjects).
 export function workspaceRoot(config, machine) {
   const w = config?.workspaces ?? {};
-  return w[machine] ?? w["*"] ?? (machine === LOCAL ? "~/PycharmProjects" : "~/projects");
+  return w[machine] ?? w["*"] ?? "~/projects";
 }
 
 // Folder names from the lines of `ls -1dp` after its first line (pwd): no hidden ones, sorted, case-blind.
