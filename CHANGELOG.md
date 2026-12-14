@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-14
+
+- The projects folder is `~/projects` on every machine, the Mac included (DS-15 moved the Mac off `~/PycharmProjects`).
+  Shared repos sit in `~/projects/work/`, acme in `~/projects/acme/`; `workspaces` in `space-groups.json` still overrides it.
+
 ## 2026-12-10
 
 - Finished agents you saw and gave no new work get a done-coloured row; a Done section under Waiting for you lists
