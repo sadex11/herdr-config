@@ -90,7 +90,10 @@ function ownerOf(repo, pr) {
     if (!p?.branch || p.branch !== pr.branch) continue;
     const space = spaces().find((s) => s.id === a.space);
     const machine = space?.machine ?? LOCAL;
-    if (machine !== repo.machine && !(p.cwd ?? "").includes(repoName(repo))) continue;
+    // The same checkout (or a worktree inside it) on the repo's machine, or a clone named like the repo.
+    const cwd = p.cwd ?? "";
+    const same = machine === repo.machine && (cwd === repo.top || cwd.startsWith(`${repo.top}/`));
+    if (!same && !cwd.split("/").includes(repoName(repo))) continue;
     return { address: a.address, name: a.pane_name || a.tab_name || a.title || a.address, status: a.status };
   }
   return null;
