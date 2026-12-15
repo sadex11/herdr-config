@@ -1,6 +1,6 @@
 // The icon strip on the right edge (role "dock"): the right panel's tabs (Files, Changes, CI/CD; a tab
 // that is shown folds the panel again), then search and keys. Machines and Claude accounts are in the
-// status bar only. Dot on CI/CD: red = a PR of this project failed (or the focused branch's CI), amber =
+// status bar only. Dot on CI/CD: red = a PR of the focused repo failed (or the focused branch's CI), amber =
 // running.
 
 import { div, svg } from "gpui-kit";
