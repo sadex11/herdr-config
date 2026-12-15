@@ -1,24 +1,20 @@
-// The CI/CD tab of the right panel (role "ci"): the open PRs (GitHub) or MRs (GitLab) of the repos of the
-// project shown, with their checks. A PR whose branch is checked out in one of the project's agents is
-// "theirs": it comes first, and a failure can be sent to that agent (hc send, only on a click). A failed
-// job shows the end of its log; it can be re-run or opened in the browser. When a PR turns red, a
-// notification says so. Repos come from the Projects sidebar (shared "projects.crumb".places): each
-// place's repo, or the repos directly under it; the forge is picked per repo from its remote URL.
+// The CI/CD tab of the right panel (role "ci"): the open PRs (GitHub) or MRs (GitLab) of the repo in the
+// focused pane, with their checks. It is the repo the status bar's git item shows: the focused pane's folder
+// on the machine of its space, its git top level and its origin remote, which also picks the forge. Focus
+// another repo and the list reloads; a cd inside the same repo does not. A PR whose branch is checked out
+// in one of the agents is "theirs": it comes first, and a failure can be sent to that agent (hc send, only
+// on a click). A failed job shows the end of its log; it can be re-run or opened in the browser. When a PR
+// of this repo turns red, a notification says so.
 
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { theme, checking, shared, setShared, agents, panes, spaces, hc, notify, settings } from "herdr";
-import { parseRemote, listPRs, gitlabJobs, jobLog, rerunJob, ago, on, LOCAL, machineColour } from "./data.js";
+import { theme, checking, setShared, agents, panes, spaces, focused, hc, notify, settings } from "herdr";
+import { parseRemote, listPRs, gitlabJobs, jobLog, rerunJob, gitInfo, ago, LOCAL } from "./data.js";
 import { stateColour, stateIcon, button, openUrl, panelState } from "./ui.js";
-import { exec } from "herdr";
-
-// A place's repo, or the repos one level below it: "top<TAB>remote" lines.
-const REPOS = `cd "$1" 2>/dev/null || exit 0
-one() { t=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null) && r=$(git -C "$1" remote get-url origin 2>/dev/null) && printf '%s\\t%s\\n' "$t" "$r"; }
-if git rev-parse --show-toplevel >/dev/null 2>&1; then one .; else n=0; for d in */; do [ -d "$d/.git" ] || [ -f "$d/.git" ] || continue; one "$d"; n=$((n+1)); [ $n -ge 30 ] && break; done; fi`;
 
 export function initCI(view, cx) {
-  view.ci = { project: undefined, repos: [], prs: {}, errors: {}, open: null, jobs: {}, log: null, logFor: null, message: null, loading: false, at: 0, states: {}, first: true };
+  // repo: { machine, top, remote } of the focused pane, null when it has none; hereKey: the folder it was found from.
+  view.ci = { hereKey: null, locating: false, repo: null, repoKey: null, prs: [], error: null, open: null, log: null, logFor: null, message: null, loading: false, again: false, at: 0, states: {} };
   if (checking()) return;
   cx.timer.every(15000, (cx) => {
     const p = panelState();
@@ -26,58 +22,82 @@ export function initCI(view, cx) {
     const age = Date.now() - view.ci.at;
     if ((showing && age > 60000) || age > 300000) load(view, cx);
   });
-  load(view, cx);
+  locate(view, cx);
 }
 
-function crumbKey() {
-  const c = shared("projects.crumb");
-  return JSON.stringify([c?.project ?? null, (c?.places ?? []).map((p) => `${p.machine}:${p.folder}`).sort()]);
+// Where the focused pane is: its machine and folder (as the status bar finds it).
+function here() {
+  const f = focused();
+  if (!f?.cwd) return null;
+  const space = spaces().find((s) => s.id === f.space);
+  return { machine: space?.machine ?? LOCAL, dir: f.cwd };
 }
 
-function load(view, cx) {
-  const ci = view.ci;
-  if (ci.loading) return;
-  ci.loading = true;
-  const c = shared("projects.crumb");
-  const key = crumbKey();
+// Git runs only when the focused folder changed; the list reloads only when the repo (machine:top) changed.
+// No focused folder keeps the last repo, so focusing the panel itself does not empty it.
+function locate(view, cx) {
+  const ci = view.ci, h = here();
+  const key = h ? `${h.machine}:${h.dir}` : null;
+  if (!key || key === ci.hereKey) return;
+  ci.hereKey = key;
+  ci.locating = true;
   cx.spawn(async (cx) => {
-    try {
-      const places = c?.places ?? [];
-      const found = await Promise.all(places.map((p) => exec("sh", ["-c", REPOS, "sh", p.folder], { on: on(p.machine), timeout: 10000 })
-        .then((r) => r.stdout.split("\n").filter(Boolean).map((l) => { const [top, url] = l.split("\t"); return { machine: p.machine, top, remote: parseRemote(url) }; }), () => [])));
-      const bySlug = new Map();
-      for (const r of found.flat()) if (r.remote && !bySlug.has(r.remote.slug)) bySlug.set(r.remote.slug, r);
-      ci.repos = [...bySlug.values()];
-      ci.project = key;
-      const results = await Promise.all(ci.repos.map((r) => listPRs(r.remote).then((x) => ({ x }), (e) => ({ e: String(e?.message ?? e) }))));
-      ci.prs = {}; ci.errors = {};
-      ci.repos.forEach((r, i) => { if (results[i].e) ci.errors[r.remote.slug] = results[i].e; else ci.prs[r.remote.slug] = results[i].x; });
-      // GitLab pipelines: their jobs, for the chips.
-      await Promise.all(ci.repos.filter((r) => r.remote.kind === "gitlab").flatMap((r) => (ci.prs[r.remote.slug] ?? []).filter((p) => p.pipeline).map(async (p) => {
-        p.jobs = await gitlabJobs(r.remote, p.pipeline.id);
-      })));
-      announce(view);
-      ci.at = Date.now();
-      const all = Object.values(ci.prs).flat();
-      setShared("status.ciProject", { key, fail: all.filter((p) => p.state === "fail").length, run: all.filter((p) => p.state === "run").length, at: ci.at });
-    } catch (e) { ci.message = `Failed: ${e?.message ?? e}`; }
-    ci.loading = false;
+    const info = await gitInfo(h.machine, h.dir).catch(() => null);
+    if (ci.hereKey !== key) return;
+    ci.locating = false;
+    const remote = parseRemote(info?.remote);
+    const repo = info?.top && remote ? { machine: h.machine, top: info.top, remote } : null;
+    const repoKey = repo ? `${repo.machine}:${repo.top}` : null;
+    if (repoKey !== ci.repoKey) {
+      Object.assign(ci, { repo, repoKey, prs: [], error: null, open: null, log: null, logFor: null, message: null, at: 0, states: {} });
+      load(view, cx);
+    }
     cx.notify();
   });
 }
 
-// A notification when a PR turns red (not for the ones already red at the first load).
-function announce(view) {
+function load(view, cx) {
   const ci = view.ci;
-  for (const r of ci.repos) for (const p of ci.prs[r.remote.slug] ?? []) {
+  if (!ci.repo) {
+    setShared("status.ciProject", { key: null, fail: 0, run: 0, at: Date.now() });
+    return;
+  }
+  // One load at a time; a load asked for meanwhile (another repo, ↻) runs when it ends.
+  if (ci.loading) { ci.again = true; return; }
+  ci.loading = true;
+  ci.again = false;
+  const repo = ci.repo, key = ci.repoKey;
+  cx.spawn(async (cx) => {
+    try {
+      let prs = [], error = null;
+      try { prs = await listPRs(repo.remote); } catch (e) { error = String(e?.message ?? e); }
+      // GitLab pipelines: their jobs, for the chips.
+      if (repo.remote.kind === "gitlab") await Promise.all(prs.filter((p) => p.pipeline).map(async (p) => { p.jobs = await gitlabJobs(repo.remote, p.pipeline.id); }));
+      if (ci.repoKey === key) {
+        ci.prs = prs; ci.error = error;
+        announce(view);
+        ci.at = Date.now();
+        setShared("status.ciProject", { key, fail: prs.filter((p) => p.state === "fail").length, run: prs.filter((p) => p.state === "run").length, at: ci.at });
+      }
+    } catch (e) { ci.message = `Failed: ${e?.message ?? e}`; }
+    ci.loading = false;
+    if (ci.again || ci.repoKey !== key) load(view, cx);
+    cx.notify();
+  });
+}
+
+// A notification when a PR turns red. Only a PR seen before in another state counts: the states start
+// empty for each repo focused, so the ones already red at its first load stay quiet.
+function announce(view) {
+  const ci = view.ci, r = ci.repo;
+  for (const p of ci.prs) {
     const id = `${r.remote.slug}#${p.number}`;
-    if (!ci.first && p.state === "fail" && ci.states[id] && ci.states[id] !== "fail") {
+    if (p.state === "fail" && ci.states[id] && ci.states[id] !== "fail") {
       const owner = ownerOf(r, p);
       notify({ title: `CI failed · ${p.branch}`, body: `${repoName(r)} ${r.remote.kind === "gitlab" ? "!" : "#"}${p.number} ${p.title}${owner ? ` · agent ${owner.name}` : ""}`, level: "error", action: { name: "projects-status.ci" } });
     }
     ci.states[id] = p.state;
   }
-  ci.first = false;
 }
 
 const repoName = (r) => r.remote.path.split("/").pop();
@@ -143,8 +163,7 @@ function rerun(view, cx, repo, pr, job) {
 
 export function renderCI(view, cx) {
   const t = theme(), ci = view.ci;
-  if (!checking() && ci.project !== undefined && ci.project !== crumbKey() && !ci.loading) load(view, cx);
-  const crumb = shared("projects.crumb");
+  if (!checking()) locate(view, cx);
   const size = settings().font_size ?? 13;
   const chip = (j) => div().text_size(10.5).px(5).py(0.5).rounded(4).border_1().border_color(stateColour(t, j.state)).text_color(stateColour(t, j.state)).child(`${j.name} ${stateIcon(j.state)}`);
 
@@ -178,28 +197,25 @@ export function renderCI(view, cx) {
           .child(button(t, `web-${id}`, "Open in browser", () => openUrl(pr.url)))));
   };
 
-  const repos = ci.repos.map((r) => ({ r, prs: (ci.prs[r.remote.slug] ?? []).slice().sort((a, b) => (ownerOf(r, b) ? 1 : 0) - (ownerOf(r, a) ? 1 : 0) || Date.parse(b.updated) - Date.parse(a.updated)) }));
-  const total = repos.reduce((n, x) => n + x.prs.length, 0);
+  const r = ci.repo;
+  const prs = r ? ci.prs.slice().sort((a, b) => (ownerOf(r, b) ? 1 : 0) - (ownerOf(r, a) ? 1 : 0) || Date.parse(b.updated) - Date.parse(a.updated)) : [];
+  const word = r?.remote.kind === "gitlab" ? "MRs" : "PRs";
+  const note = (text, colour) => div().px(12).py(8).text_size(11.5).text_color(colour ?? t.dim).child(text);
   return v_flex().id("ci").size_full().min_h(0).overflow_hidden().text_size(12.5).text_color(t.foreground)
     .child(h_flex().h(32).flex_none().px(14).gap(8).items_center()
       .child(div().font_medium().child("CI/CD"))
-      .child(div().text_size(11).text_color(t.muted).truncate().child(`${crumb?.project ?? "Other"} · ${total} open`))
+      .when(Boolean(r), (e) => e.child(h_flex().id("ci-repo").min_w(0).gap(5).text_size(11).text_color(t.muted)
+        .tooltip(`${r.top} on ${r.machine}\n${r.remote.web}`)
+        .child(div().font_semibold().text_color(t.foreground).child(repoName(r)))
+        .child(div().truncate().child(`· ${r.remote.kind} · ${prs.length} open`))))
       .child(div().flex_1())
-      .child(div().text_size(11).text_color(t.dim).child(ci.loading ? "loading…" : ci.at ? ago(new Date(ci.at).toISOString()) : ""))
+      .child(div().text_size(11).text_color(t.dim).child(ci.loading || (ci.locating && !r) ? "loading…" : ci.at ? ago(new Date(ci.at).toISOString()) : ""))
+      .when(Boolean(r), (e) => e.child(button(t, "ci-web", "↗", () => openUrl(r.remote.web), { h: 22, px: 7, tip: `Open ${repoName(r)} in the browser` })))
       .child(button(t, "ci-reload", "↻", (cx) => load(view, cx), { h: 22, px: 7, tip: "Refresh" })))
     .child(v_flex().id("ci-list").flex_1().min_h(0).overflow_y_scrollbar()
-      .children(repos.filter(({ r, prs }) => prs.length || ci.errors[r.remote.slug]).map(({ r, prs }) => v_flex()
-        .child(h_flex().px(12).py(5).gap(6).items_center().bg(t.chrome ?? t.surface).text_size(11.5)
-          .child(div().text_color(machineColour(r.machine)).child(r.machine))
-          .child(div().font_semibold().child(repoName(r)))
-          .child(div().text_color(t.dim).truncate().child(`${r.remote.kind} · ${r.remote.host}`))
-          .child(div().flex_1())
-          .child(div().id(`repo-${r.remote.slug}`).text_color(t.dim).cursor_pointer().hover((s) => s.text_color(t.foreground)).on_click(() => openUrl(r.remote.web)).child("open ↗")))
-        .when(Boolean(ci.errors[r.remote.slug]), (e) => e.child(div().px(12).py(6).text_size(11.5).text_color(t.blocked).child(ci.errors[r.remote.slug])))
-        .when(!prs.length && !ci.errors[r.remote.slug], (e) => e.child(div().px(12).py(6).text_size(11.5).text_color(t.dim).child(`no open ${r.remote.kind === "gitlab" ? "MRs" : "PRs"}`)))
-        .children(prs.map((p) => prRow(r, p)))))
-      .when(repos.some(({ r, prs }) => !prs.length && !ci.errors[r.remote.slug]), (e) => e.child(div().px(12).py(8).text_size(11.5).text_color(t.dim)
-        .child(`No open ${repos.some(({ r }) => r.remote.kind === "gitlab") ? "MRs/PRs" : "PRs"}: ${repos.filter(({ r, prs }) => !prs.length && !ci.errors[r.remote.slug]).map(({ r }) => repoName(r)).join(", ")}`)))
-      .when(!ci.repos.length, (e) => e.child(div().p(14).text_color(t.dim).child(ci.loading ? "Looking for the project's repos…" : "No repos with a remote in this project's spaces."))))
+      .when(!r, (e) => e.child(note(ci.locating ? "Looking for the focused pane's repo…" : "Focus a terminal in a git repo with a remote.")))
+      .when(Boolean(r && ci.error), (e) => e.child(note(ci.error, t.blocked)))
+      .when(Boolean(r && !ci.error && !prs.length), (e) => e.child(note(ci.loading || !ci.at ? `Loading the open ${word}…` : `No open ${word}.`)))
+      .children(prs.map((p) => prRow(r, p))))
     .when(Boolean(ci.message), (e) => e.child(div().flex_none().px(12).py(6).border_t(1).border_color(t.border).text_size(11.5).text_color(ci.message.startsWith("Not") || ci.message.includes("failed") ? t.blocked : t.muted).truncate().child(ci.message)));
 }
