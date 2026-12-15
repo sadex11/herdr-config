@@ -359,7 +359,6 @@ All run `claude --permission-mode auto`.
 - `hc file write --on <m> "~/x"` creates a folder literally named `~`: give remote paths relative to the home folder.
 - A fresh `terminal-notifier` cannot post until it is allowed in System Settings > Notifications ("Notifications are not
   allowed for this application", exit code 3).
-
 - Mods cannot import another mod's files (`resolves outside the application directory`): code two panels share lives
   in one mod with roles (`projects-status`).
 - `fetch` in a mod needs a network grant (`capabilities.network`) that `herdr-app check` did not take from `mod.json`;
