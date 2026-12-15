@@ -350,7 +350,7 @@
                           "id": "files",
                           "type": "block",
                           "content": {
-                            "mod": "files",
+                            "mod": "projects-files",
                             "props": {
                               "bare": true
                             }
