@@ -274,7 +274,8 @@ export default class Tabs extends View {
         .when(c.active && !compact, el => el.child(foot("right").right(0)));
     };
     const panel = findNode(root, "panel"), body = findNode(root, "panel-body");
-    this.syncPanel(space, panel, body, enabled, cx);
+    // The CI/CD tab (projects-status) is a panel too: remember it per space like Files and Changes.
+    this.syncPanel(space, panel, body, [...enabled, "ci"], cx);
     const panelButton = (id, label, icon) => {
       const on = panel && !panel.hidden && body?.active === id;
       return h_flex().id(`panel-${id}`).h(28).px(9).gap(6).flex_none().items_center().rounded(7)

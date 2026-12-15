@@ -2,7 +2,8 @@
   "place": "none",
   "title": "Status bar",
   "palette": [
-    { "title": "Claude accounts (cswap)", "command": "projects-status.usage", "words": "usage cswap account switch limit" },
+    { "title": "Switch Claude account (cswap)", "command": "projects-status.usage", "words": "usage cswap account switch limit" },
+    { "title": "Claude accounts: manage (cswap)", "command": "projects-status.manage", "words": "cswap alias threshold priority login remove config" },
     { "title": "Machines: CPU and memory", "command": "projects-status.machines", "words": "beszel cpu memory load" },
     { "title": "Right panel: Changes", "command": "projects-status.changes", "words": "git diff branch" },
     { "title": "Right panel: CI/CD", "command": "projects-status.ci", "words": "pipeline checks pr mr" },

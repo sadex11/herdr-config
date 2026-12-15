@@ -550,7 +550,9 @@ export default class Projects extends View {
       this.save();
     }
     const g = this.config.groups.find((x) => x.name === here.project);
-    const crumb = { project: here.project === OTHER ? null : here.project, colour: g?.colour ?? null, space: here.wide ? "Whole project" : here.s.name, machine: here.machine, machineColour: this.mcol(here.machine) };
+    // places: where the project's spaces are (machine, folder), for the status mod's CI tab.
+    const places = [...new Map(list.filter((x) => x.project === here.project).map((x) => [`${x.machine}:${x.folder}`, { machine: x.machine, folder: x.folder, space: x.id }])).values()];
+    const crumb = { project: here.project === OTHER ? null : here.project, colour: g?.colour ?? null, space: here.wide ? "Whole project" : here.s.name, machine: here.machine, machineColour: this.mcol(here.machine), places };
     if (JSON.stringify(crumb) !== JSON.stringify(shared(CRUMB_KEY))) setShared(CRUMB_KEY, crumb);
     this.syncEmpty();
   }
