@@ -1,5 +1,5 @@
 // The Claude accounts popup (role "accounts"): what a click on the status bar's usage opens. One row per
-// cswap account with its 5 h and 7 d use; click a row to switch to it (sessions started after the switch
+// cswap account with its 5 h and 7 d use and when each renews; click a row to switch to it (sessions started after the switch
 // use it). "Manage…" opens the full cswap window (usage.js).
 
 import { div } from "gpui-kit";
@@ -37,6 +37,10 @@ export function renderAccounts(view) {
   const t = theme(), ac = view.ac;
   const pct = (u) => Math.round(u?.pct ?? 0);
   const colour = (p) => { const c = tone(t, level(p, 70, 90)); return c === t.foreground ? "#57c785" : c; };
+  // One limit: its use and when it renews ("Dec 16 19:59 · in 23h 21m").
+  const limit = (name, u) => h_flex().gap(6).items_center().text_size(11).text_color(t.muted)
+    .child(div().w(18).child(name)).child(meter(t, u?.pct, colour(pct(u)), 80, 5)).child(div().w(30).child(`${pct(u)}%`))
+    .child(div().min_w(0).truncate().text_color(t.dim).child(u?.clock ? `renews ${u.clock}${u.countdown ? ` · in ${u.countdown}` : ""}` : ""));
   return v_flex().id("ac").size_full().p(10).gap(4).bg(t.popover).text_size(12.5).text_color(t.foreground)
     .child(h_flex().px(4).pb(4).justify_between()
       .child(div().font_semibold().child("Switch Claude account"))
@@ -48,9 +52,7 @@ export function renderAccounts(view) {
       .child(v_flex().flex_1().min_w(0).gap(3)
         .child(h_flex().gap(6).child(div().font_medium().child(`#${a.n} ${label(a)}`))
           .when(a.disabled, (e) => e.child(div().text_size(10.5).text_color(t.dim).child("out of rotation"))))
-        .child(h_flex().gap(6).items_center().text_size(11).text_color(t.muted)
-          .child(div().w(18).child("5h")).child(meter(t, a.five?.pct, colour(pct(a.five)), 70, 5)).child(div().w(30).child(`${pct(a.five)}%`))
-          .child(div().w(18).child("7d")).child(meter(t, a.seven?.pct, colour(pct(a.seven)), 70, 5)).child(div().w(30).child(`${pct(a.seven)}%`))))))
+        .child(limit("5h", a.five)).child(limit("7d", a.seven)))))
     .when(Boolean(ac.error), (e) => e.child(div().px(4).text_size(11.5).text_color(t.blocked).child(ac.error)))
     .child(div().flex_1())
     .child(h_flex().gap(6).pt(4).justify_end()
