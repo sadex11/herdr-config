@@ -198,7 +198,7 @@ other, so one mod has several roles: `bar`, `dock`, `ci`, `machines`, `accounts`
 | Git | Branch of the focused pane's repo (on its machine), ↑↓ against its upstream, `+N vs main`, ● changed files | Changes tab |
 | CI | ✓ ✕ ◌ of the branch's PR/MR (or its latest runs) and passed/total checks | CI/CD tab; cmd-click opens it in the browser |
 | Machines | CPU · memory per machine from Beszel, amber/red when busy, the status word when down | Machines popover: CPU, memory and disk with the last hour |
-| Claude | The active cswap account and its 5 h / 7 d use | A popup of the accounts: click one to switch, **Best**, or **Manage…** |
+| Claude | The active cswap account and its 5 h / 7 d use | A popup of the accounts with each limit's use and when it renews: click one to switch, **Best**, or **Manage…** |
 
 **Right panel**: Herdr's hidden `panel` column holds Files (now `projects-files`), Changes (now `projects-changes`)
 and **CI/CD**. The icon strip shows the three tabs (the shown one again folds the panel), then search and keys;
@@ -243,7 +243,7 @@ where installed, else `git grep` (dev-vm has no `rg`); fixed strings, case match
 per folder. Enter opens the file in a read-only viewer split to the right of the focused pane (at the line);
 cmd-Enter pastes `path:line` at the focused terminal's prompt without Enter; a row can be dragged onto a terminal.
 
-**Rename in place**: right-click (or double-click) a project's rail mark: name, mark (a glyph, the first letter, or
+**Rename in place**: right-click (or double-click, which does not switch to the project) a project's rail mark: name, mark (a glyph, the first letter, or
 any letter or emoji typed in) and colour, saved to `space-groups.json` (`"icon"` is new and optional). Folders,
 branches and tickets keep their names. Double-click a space's name or an agent's name to rename it there
 (`space.rename`, `pane.rename`); Enter saves, Esc keeps the old one.

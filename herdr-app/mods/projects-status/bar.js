@@ -53,7 +53,7 @@ export function command(view, c, cx) {
 }
 
 export const openUsage = () => openOverlay({ mod: "projects-status", kind: "window", key: "projects-status-usage", width: 640, height: 760, props: { role: "usage" } });
-export const openAccounts = () => openOverlay({ mod: "projects-status", kind: "popup", width: 340, height: 120 + 56 * Math.max(1, shared("status.usage")?.accounts?.length ?? 3), props: { role: "accounts" } });
+export const openAccounts = () => openOverlay({ mod: "projects-status", kind: "popup", width: 420, height: 120 + 74 * Math.max(1, shared("status.usage")?.accounts?.length ?? 3), props: { role: "accounts" } });
 export const openMachines = () => openOverlay({ mod: "projects-status", kind: "popup", width: 460, height: 640, props: { role: "machines" } });
 
 function once(view, what, cx, job) {

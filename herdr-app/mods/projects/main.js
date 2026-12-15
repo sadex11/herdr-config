@@ -981,7 +981,17 @@ export default class Projects extends View {
         .when(on, (el) => el.border_2().border_color(t.foreground))
         .when(!on && !p?.spaces?.length && name !== ALL, (el) => el.opacity(0.5))
         .tooltip(`${name === OTHER ? "Other (one-repo projects)" : name}${p?.needs ? ` · ${p.needs} need${p.needs === 1 ? "s" : ""} you` : ""} · ⌃${i}${name !== ALL && name !== OTHER ? " · right-click: name, mark, colour" : ""}`)
-        .on_click((e, cx) => { if (e.click_count === 2) this.editProject(name); else this.switchPanel(name, m); cx.notify(); })
+        // A double-click opens the edit dialog without switching: the single click waits a moment for a second one.
+        .on_click((e, cx) => {
+          if (e.click_count >= 2) { this.railClick = null; this.editProject(name); return; }
+          const click = (this.railClick = {});
+          cx.timer.after(260, (cx) => {
+            if (this.railClick !== click) return;
+            this.railClick = null;
+            this.switchPanel(name, this.model());
+            cx.notify();
+          });
+        })
         .on_mouse_down("right", () => this.editProject(name))
         .child(text)
         .when(n > 0, (el) => el.child(h_flex().absolute().right(-6).bottom(-5).min_w(17).h(17).px(4).rounded_full().bg(t.blocked)
