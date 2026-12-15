@@ -409,11 +409,16 @@
           "resizable": false
         },
         {
-          "id": "work-bottom",
-          "type": "row",
-          "children": [],
+          "id": "status-bar",
+          "type": "block",
           "size": {
-            "px": 8
+            "px": 28
+          },
+          "content": {
+            "mod": "projects-status",
+            "props": {
+              "role": "bar"
+            }
           }
         }
       ],
