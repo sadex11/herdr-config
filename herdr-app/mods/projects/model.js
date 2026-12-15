@@ -67,6 +67,8 @@ export function parseConfig(text) {
     .map((g) => ({
       name: g.name.trim(),
       colour: typeof (g.colour ?? g.color) === "string" ? (g.colour ?? g.color) : colourFor(g.name.trim()),
+      // The rail mark: a letter, an emoji or a symbol (at most 2 characters); null: the name's first letter.
+      icon: typeof g.icon === "string" && g.icon.trim() ? [...g.icon.trim()].slice(0, 2).join("") : null,
       rules: (Array.isArray(g.folders) ? g.folders : []).map(parseRule).filter(Boolean),
     }))
     .filter((g) => !seen.has(g.name) && seen.add(g.name));
@@ -174,9 +176,40 @@ const oneLine = (o) => `{ ${Object.entries(o).map(([k, v]) => `${JSON.stringify(
  * group: { name, colour?, folders }
  */
 export function addGroup(text, group) {
+  const d = readObject(text);
+  return writeGroups(d, [...(Array.isArray(d.groups) ? d.groups : []), group]);
+}
+
+// Changes one project in the file: patch { name?, colour?, icon? } (icon null or "" removes it). Its
+// folders and every other key stay as they are. Throws when the project is not there or the new name is
+// taken.
+export function editGroup(text, name, patch) {
+  const d = readObject(text);
+  const groups = Array.isArray(d.groups) ? d.groups.map((g) => ({ ...g })) : [];
+  const g = groups.find((x) => x && typeof x.name === "string" && x.name.trim() === name);
+  if (!g) throw new Error(`no project "${name}" in space-groups.json`);
+  if (patch.name !== undefined) {
+    const next = String(patch.name).trim();
+    if (!next) throw new Error("Give it a name.");
+    if (next === ALL || next === OTHER) throw new Error(`"${next}" is taken by the rail.`);
+    if (next !== name && groups.some((x) => x !== g && x?.name?.trim() === next)) throw new Error(`There is a project "${next}" already.`);
+    g.name = next;
+  }
+  if (patch.colour !== undefined) { delete g.color; g.colour = patch.colour; }
+  if (patch.icon !== undefined) {
+    const icon = patch.icon == null ? "" : [...String(patch.icon).trim()].slice(0, 2).join("");
+    if (icon) g.icon = icon; else delete g.icon;
+  }
+  return writeGroups(d, groups);
+}
+
+function readObject(text) {
   const d = text == null || !text.trim() ? {} : JSON.parse(text);
   if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("space-groups.json is not a JSON object");
-  const groups = [...(Array.isArray(d.groups) ? d.groups : []), group];
+  return d;
+}
+
+function writeGroups(d, groups) {
   const keys = Object.keys(d).includes("groups") ? Object.keys(d) : [...Object.keys(d), "groups"];
   const body = keys.map((k) => k === "groups"
     ? `  "groups": [\n${groups.map((g) => `    ${oneLine(g)}`).join(",\n")}\n  ]`
