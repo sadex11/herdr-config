@@ -381,7 +381,9 @@ export default class Projects extends View {
     const names = this.panels();
     const shown = this.shownPanel();
     let n;
-    if ((n = c.match(/^panel[:_-]?(\d)$/))) {
+    if (c === "edit") {
+      this.editProject(shown);
+    } else if ((n = c.match(/^panel[:_-]?(\d)$/))) {
       const i = Number(n[1]);
       if (i < names.length) this.switchPanel(names[i], m);
     } else if (c === "panel_next" || c === "panel_prev" || c === "panel.next" || c === "panel.prev") {

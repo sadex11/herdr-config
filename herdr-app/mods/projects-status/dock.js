@@ -5,7 +5,7 @@
 
 import { div, svg } from "gpui-kit";
 import { v_flex } from "gpui-base";
-import { theme, shared, run, openOverlay } from "herdr";
+import { theme, shared, run } from "herdr";
 import { panelState, togglePanel } from "./ui.js";
 
 const ICON = (name) => `mods/projects-status/${name}.svg`;
@@ -34,7 +34,7 @@ export function renderDock() {
     .child(div().w(18).h(1).my(4).bg(t.border))
     .child(icon("machines", "Machines (cmd-shift-m)", "machines", false, () => run("projects-status.machines"), dots.machines))
     .child(icon("usage", "Switch Claude account (cmd-shift-u)", "gauge", false, () => run("projects-status.usage"), dots.usage))
-    .child(icon("search", "Search the project (cmd-shift-f)", "search", false, () => openOverlay({ mod: "projects-search", kind: "dialog", width: 860, height: 620, props: { mode: "text" } })))
+    .child(icon("search", "Search the project (cmd-shift-f)", "search", false, () => run("projects-status.search-text")))
     .child(div().flex_1())
     .child(icon("keys", "Keys (cmd-k)", "keys", false, () => run("app.help")))
     .child(div().h(6));
