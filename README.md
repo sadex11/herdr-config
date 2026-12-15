@@ -200,9 +200,8 @@ roles: `bar`, `dock`, `ci`, `machines`, `accounts`, `usage`, `term`.
 | Claude | The active cswap account and its 5 h / 7 d use | A popup of the accounts: click one to switch, **Best**, or **Manage…** |
 
 **Right panel**: Herdr's hidden `panel` column holds Files, Changes (now `projects-changes`) and **CI/CD**. The icon
-strip shows the three tabs (the shown one again folds the panel), then machines, Claude accounts, search and keys.
-A red dot on CI/CD: a PR of the project failed; amber on machines: one is busy or down; amber on Claude: the active
-account passed 85%.
+strip shows the three tabs (the shown one again folds the panel), then search and keys; machines and Claude accounts
+are in the status bar only. A red dot on CI/CD: a PR of the project failed; amber: running.
 
 - **Changes** has two modes: *Uncommitted* (as shipped, with the commit box) and *Branch*: everything the checked-out
   branch changes since it forked from the main branch (`origin/HEAD`, else main/master), committed or not, with its

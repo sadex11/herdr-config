@@ -1,7 +1,7 @@
 // The icon strip on the right edge (role "dock"): the right panel's tabs (Files, Changes, CI/CD; a tab
-// that is shown folds the panel again), then the machines popover, the cswap window, search and keys.
-// Dots: red = a PR of this project failed (or the focused branch's CI), amber = a machine is busy or
-// down, or the active Claude account is near its limit.
+// that is shown folds the panel again), then search and keys. Machines and Claude accounts are in the
+// status bar only. Dot on CI/CD: red = a PR of this project failed (or the focused branch's CI), amber =
+// running.
 
 import { div, svg } from "gpui-kit";
 import { v_flex } from "gpui-base";
@@ -13,12 +13,8 @@ const ICON = (name) => `mods/projects-status/${name}.svg`;
 export function renderDock() {
   const t = theme(), p = panelState();
   const ciP = shared("status.ciProject"), ciB = shared("status.ci");
-  const ms = shared("status.machines")?.list ?? [];
-  const u = shared("status.usage")?.accounts?.find((a) => a.active);
   const dots = {
     ci: ciP?.fail > 0 || ciB?.state === "fail" ? t.blocked : ciP?.run > 0 || ciB?.state === "run" ? t.working : null,
-    machines: ms.some((m) => m.status !== "up" || m.cpu >= 90 || m.mem >= 92) ? t.working : null,
-    usage: u && Math.max(u.five?.pct ?? 0, u.seven?.pct ?? 0) >= 85 ? t.working : null,
   };
   const icon = (id, label, glyph, on, action, dot) => div().id(`dock-${id}`).relative().w(30).h(30).rounded(7).flex().items_center().justify_center().cursor_pointer()
     .when(on, (e) => e.bg(t.selected ?? t.raised)).hover((s) => s.bg(t.hover))
@@ -32,8 +28,6 @@ export function renderDock() {
     .child(tab("changes", "Changes", "diff", "cmd-shift-g"))
     .child(tab("ci", "CI/CD", "ci", "cmd-shift-i"))
     .child(div().w(18).h(1).my(4).bg(t.border))
-    .child(icon("machines", "Machines (cmd-shift-m)", "machines", false, () => run("projects-status.machines"), dots.machines))
-    .child(icon("usage", "Switch Claude account (cmd-shift-u)", "gauge", false, () => run("projects-status.usage"), dots.usage))
     .child(icon("search", "Search the project (cmd-shift-f)", "search", false, () => run("projects-status.search-text")))
     .child(div().flex_1())
     .child(icon("keys", "Keys (cmd-k)", "keys", false, () => run("app.help")))
