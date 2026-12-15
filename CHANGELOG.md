@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-15 (DS-25)
+
+- Status bar under the panes: git and CI of the focused pane, CPU and memory per machine (Beszel, read-only user),
+  the active Claude account's use with a popup to switch accounts and a full cswap window behind it.
+- Icon strip on the right edge and a CI/CD tab in the right panel: the project's PRs (gh) and MRs (glab), jobs, failed
+  log, send the failure to the agent on that branch, re-run; a notification when a PR turns red.
+- Changes (`projects-changes`, a clone of Herdr's) has a Branch mode: everything since the branch forked from main.
+- Search dialog for file names or text across the project's repos on every machine, with a read-only file viewer.
+- Projects: edit a project's name, mark (`icon`) and colour from its rail mark; rename spaces and agents in place.
+- Keys for all of it (layout "projects"); `install.sh` copies the new mods.
+
 ## 2026-12-14
 
 - The projects folder is `~/projects` on every machine, the Mac included (DS-15 moved the Mac off `~/PycharmProjects`).

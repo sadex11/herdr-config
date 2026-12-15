@@ -13,6 +13,10 @@ What it gives:
 - **Sessions closed when finished**: rules and templates that make every agent close the helpers it starts.
 - **Brave inside the workflow**: a Brave panel (your real open tabs, an address field) and Cmd-click on any URL in a terminal opens it in Brave.
 - **Told when an agent needs you**: a macOS notification while Herdr is not in front, and a count on the Dock icon.
+- **A status bar and a right panel**: git and CI of the focused pane, CPU and memory of every machine, Claude usage
+  with a one-click account switch; Changes for the whole branch, the project's PRs/MRs and their pipelines.
+- **Search the project**: file names or text in every repo of the project, on every machine, with a file viewer.
+- **Rename in place**: a project's name, mark and colour from its rail mark; spaces and agents by double-click.
 
 Versions it was built and tested on (2026-12-06): Herdr app 0.1.20, herdr-core (`hc`) 0.1.23 on macOS, Debian 13
 x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
@@ -25,6 +29,9 @@ x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
 | `herdr-app/space-groups.example.json` | The projects file's format, copied to `space-groups.json` when there is none |
 | `herdr-app/keys.patch.json` | Keys of the "projects" layout, merged into `keys.json` |
 | `docs/projects-panels-design.html` | The design of the Projects sidebar (open it in a browser) |
+| `herdr-app/mods/projects-status/` | Status bar, right-panel CI/CD tab, icon strip, machines popover, Claude accounts popup and cswap window (one mod, roles in `props.role`) |
+| `herdr-app/mods/projects-changes/` | Herdr's Changes panel (0.1.21) with a Branch mode: everything since the branch forked from the main branch |
+| `herdr-app/mods/projects-search/` | Search dialog (file names or text) and the read-only file viewer it opens |
 | `herdr-app/mods/projects-pane/` | Pane header: Herdr's `sheet-pane`, with a close button that asks for agents |
 | `herdr-app/mods/projects-tabs/` | Tab bar: Herdr's `sheet-tabs`, with a close button that asks for tabs holding agents |
 | `herdr-app/mods/brave/` | Brave panel (tab list, address field, side by side) and the Cmd-click link handler |
@@ -175,6 +182,76 @@ The rest is as before:
 - **Right-click a space**: move it to a project, or Herdr's own menu (rename, colour, close). Finished terminals are not shown.
 
 Tests for the folder rules: `node --test herdr-app/mods/projects/test/model.test.mjs`.
+
+## Status bar, right panel, search (DS-25)
+
+The "projects" layout has a **status bar** under the panes (in place of the bottom margin) and an **icon strip** on
+the right edge (in place of the right margin). Everything is the `projects-status` mod, except search
+(`projects-search`) and the Changes clone (`projects-changes`). Mods cannot import each other, so one mod has several
+roles: `bar`, `dock`, `ci`, `machines`, `accounts`, `usage`, `term`.
+
+**Status bar**, left to right, each item a button:
+
+| Item | Shows | Click |
+| :- | :- | :- |
+| Git | Branch of the focused pane's repo (on its machine), ↑↓ against its upstream, `+N vs main`, ● changed files | Changes tab |
+| CI | ✓ ✕ ◌ of the branch's PR/MR (or its latest runs) and passed/total checks | CI/CD tab; cmd-click opens it in the browser |
+| Machines | CPU · memory per machine from Beszel, amber/red when busy, the status word when down | Machines popover: CPU, memory and disk with the last hour |
+| Claude | The active cswap account and its 5 h / 7 d use | A popup of the accounts: click one to switch, **Best**, or **Manage…** |
+
+**Right panel**: Herdr's hidden `panel` column holds Files, Changes (now `projects-changes`) and **CI/CD**. The icon
+strip shows the three tabs (the shown one again folds the panel), then machines, Claude accounts, search and keys.
+A red dot on CI/CD: a PR of the project failed; amber on machines: one is busy or down; amber on Claude: the active
+account passed 85%.
+
+- **Changes** has two modes: *Uncommitted* (as shipped, with the commit box) and *Branch*: everything the checked-out
+  branch changes since it forked from the main branch (`origin/HEAD`, else main/master), committed or not, with its
+  commits listed. The mode is remembered.
+- **CI/CD** lists the open PRs (GitHub, `gh`) or MRs (GitLab, `glab`) of the project's repos: the repo of each of the
+  project's places, or the repos directly under it. The forge is picked per repo from its remote: github.com is
+  GitHub, any other host GitLab (so `gitlab.bworktech.cz` works with `glab`'s login for it). Both always run on this
+  computer with `-R`. A PR whose branch is checked out by an agent of the project shows that agent and comes first.
+  Click a PR: all its jobs, the end of the failed job's log, **Send failure to <agent>** (types the job, the log tail
+  and the link into that agent's prompt with `hc send`, only on click), **Re-run failed**, **Open in browser**. A
+  notification comes when a PR turns red. It polls every minute while shown, every 5 minutes otherwise.
+- **Claude accounts**: the popup only switches. **Manage…** opens the cswap window with every account's 5 h, 7 d,
+  per-model use and spend and cswap's commands: switch, disable/enable, alias, threshold, priority, map the focused
+  folder, run Claude as an account in a new tab, Remote Control, Claude Desktop, sign in again, add, remove,
+  mappings, config, export/import, upgrade and the cswap dashboard. Commands that ask questions run in a terminal
+  window of their own (an `hc` terminal shown in a floating window, removed when it ends).
+
+**Machines** come from the Beszel hub on the Pi, read as a read-only Beszel user. Its login is a file outside this repo,
+`~/.config/herdr-beszel/reader.json` (mode 600), which `curl` reads itself, so the password is never on a command line:
+
+```json
+{ "url": "http://100.80.53.73:8090", "identity": "herdr-reader@herdr.local", "password": "…",
+  "machines": { "rlyeh": "", "dev-vm": "dev-vm", "cc-pi": "pi" } }
+```
+
+`machines` maps Beszel's system names to hc machines (`""` is this computer). Mods may not `fetch` without a network
+grant, so all of this goes through `exec` (curl, git, gh, glab, cswap).
+
+**Search** (cmd-shift-f text, cmd-shift-o file names, or the strip's magnifier): look in *This space*, the *Project*
+(its places, from the Projects sidebar) or *All projects*, per machine. Names come from `git ls-files`, text from `rg`
+where installed, else `git grep` (dev-vm has no `rg`); fixed strings, case matches once you type a capital, 200 hits
+per folder. Enter opens the file in a read-only viewer split to the right of the focused pane (at the line);
+cmd-Enter pastes `path:line` at the focused terminal's prompt without Enter; a row can be dragged onto a terminal.
+
+**Rename in place**: right-click (or double-click) a project's rail mark: name, mark (a glyph, the first letter, or
+any letter or emoji typed in) and colour, saved to `space-groups.json` (`"icon"` is new and optional). Folders,
+branches and tickets keep their names. Double-click a space's name or an agent's name to rename it there
+(`space.rename`, `pane.rename`); Enter saves, Esc keeps the old one.
+
+| Key (layout "projects") | Does |
+| :- | :- |
+| cmd-alt-b | Fold / unfold the right panel |
+| cmd-shift-e / -g / -i | Right panel: Files / Changes / CI/CD (again: fold) |
+| cmd-shift-m | Machines popover |
+| cmd-shift-u | Switch Claude account |
+| cmd-shift-o / cmd-shift-f | Search file names / text |
+| cmd-alt-e | Edit the project shown |
+| cmd-alt-n | A red PR of the project, else the agent that waited longest |
+| cmd-k | All keys |
 
 ## Brave
 

@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "title": "Search the project",
+  "palette": [
+    { "title": "Search the project: text", "command": "mod.open", "args": { "name": "projects-search" }, "words": "grep find rg search text code" }
+  ],
+  "overlay": { "width": 880, "height": 640 }
+}

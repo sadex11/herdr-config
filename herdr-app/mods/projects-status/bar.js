@@ -8,7 +8,7 @@ import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { theme, focused, spaces, checking, run, shared, setShared, openOverlay, closeOverlay, nextCommand, window as win } from "herdr";
 import { Beszel, cswapList, gitInfo, parseRemote, branchCI, LOCAL, machineColour, level, label } from "./data.js";
-import { tone, stateColour, stateIcon, togglePanel, openUrl } from "./ui.js";
+import { tone, stateColour, stateIcon, togglePanel, panelState, openUrl } from "./ui.js";
 
 const EVERY = { git: 10000, ci: 60000, machines: 15000, usage: 60000 };
 
@@ -43,6 +43,12 @@ export function command(view, c, cx) {
   else if (c === "machines") openMachines();
   else if (c === "files" || c === "changes" || c === "ci") togglePanel(c);
   else if (c === "panel") togglePanel(null);
+  else if (c === "search-files" || c === "search-text") openOverlay({ mod: "projects-search", kind: "dialog", width: 880, height: 640, props: { mode: c === "search-files" ? "files" : "text" } });
+  else if (c === "attention") {
+    // A red PR in this project first, else the agent that has waited longest (Projects' own key).
+    if (shared("status.ciProject")?.fail > 0 || shared("status.ci")?.state === "fail") { const p = panelState(); if (!(p.shown && p.active === "ci")) togglePanel("ci"); }
+    else run("projects.waiting");
+  }
   else if (c === "refresh") { refreshMachines(view, cx); refreshUsage(view, cx); refreshGit(view, cx, true); }
 }
 
