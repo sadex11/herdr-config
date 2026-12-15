@@ -360,6 +360,15 @@ All run `claude --permission-mode auto`.
 - A fresh `terminal-notifier` cannot post until it is allowed in System Settings > Notifications ("Notifications are not
   allowed for this application", exit code 3).
 
+- Mods cannot import another mod's files (`resolves outside the application directory`): code two panels share lives
+  in one mod with roles (`projects-status`).
+- `fetch` in a mod needs a network grant (`capabilities.network`) that `herdr-app check` did not take from `mod.json`;
+  `exec` with curl, git, gh or glab works and uses their own logins.
+- `herdr-app check` renders only a mod's default view. To check another role, check a copy whose `main.js` defaults to
+  it.
+- `rg` with no path reads stdin when it has no terminal: give it `.` (and `</dev/null`) in scripts run by `exec`.
+- `cswap menubar --service-status` takes about 9 s.
+
 ## Changes outside this repo
 
 Kept here as a record; they hold machine details that stay private.
