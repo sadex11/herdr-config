@@ -7,6 +7,8 @@
 - Icon strip on the right edge and a CI/CD tab in the right panel: the project's PRs (gh) and MRs (glab), jobs, failed
   log, send the failure to the agent on that branch, re-run; a notification when a PR turns red.
 - Changes (`projects-changes`, a clone of Herdr's) has a Branch mode: everything since the branch forked from main.
+- Files (`projects-files`, a clone of Herdr's) shows the folder's whole path at the top (click copies it) and has
+  View / Edit in vim on an open file; vim opens in a split to the right, on the file's machine.
 - Search dialog for file names or text across the project's repos on every machine, with a read-only file viewer.
 - Projects: edit a project's name, mark (`icon`) and colour from its rail mark; rename spaces and agents in place.
 - Keys for all of it (layout "projects"); `install.sh` copies the new mods.

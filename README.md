@@ -31,6 +31,7 @@ x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
 | `docs/projects-panels-design.html` | The design of the Projects sidebar (open it in a browser) |
 | `herdr-app/mods/projects-status/` | Status bar, right-panel CI/CD tab, icon strip, machines popover, Claude accounts popup and cswap window (one mod, roles in `props.role`) |
 | `herdr-app/mods/projects-changes/` | Herdr's Changes panel (0.1.21) with a Branch mode: everything since the branch forked from the main branch |
+| `herdr-app/mods/projects-files/` | Herdr's Files panel (0.1.21) with the folder's whole path at the top and View / Edit in vim on an open file |
 | `herdr-app/mods/projects-search/` | Search dialog (file names or text) and the read-only file viewer it opens |
 | `herdr-app/mods/projects-pane/` | Pane header: Herdr's `sheet-pane`, with a close button that asks for agents |
 | `herdr-app/mods/projects-tabs/` | Tab bar: Herdr's `sheet-tabs`, with a close button that asks for tabs holding agents |
@@ -187,8 +188,8 @@ Tests for the folder rules: `node --test herdr-app/mods/projects/test/model.test
 
 The "projects" layout has a **status bar** under the panes (in place of the bottom margin) and an **icon strip** on
 the right edge (in place of the right margin). Everything is the `projects-status` mod, except search
-(`projects-search`) and the Changes clone (`projects-changes`). Mods cannot import each other, so one mod has several
-roles: `bar`, `dock`, `ci`, `machines`, `accounts`, `usage`, `term`.
+(`projects-search`) and the Files and Changes clones (`projects-files`, `projects-changes`). Mods cannot import each
+other, so one mod has several roles: `bar`, `dock`, `ci`, `machines`, `accounts`, `usage`, `term`.
 
 **Status bar**, left to right, each item a button:
 
@@ -199,20 +200,26 @@ roles: `bar`, `dock`, `ci`, `machines`, `accounts`, `usage`, `term`.
 | Machines | CPU · memory per machine from Beszel, amber/red when busy, the status word when down | Machines popover: CPU, memory and disk with the last hour |
 | Claude | The active cswap account and its 5 h / 7 d use | A popup of the accounts: click one to switch, **Best**, or **Manage…** |
 
-**Right panel**: Herdr's hidden `panel` column holds Files, Changes (now `projects-changes`) and **CI/CD**. The icon
-strip shows the three tabs (the shown one again folds the panel), then search and keys; machines and Claude accounts
-are in the status bar only. A red dot on CI/CD: a PR of the project failed; amber: running.
+**Right panel**: Herdr's hidden `panel` column holds Files (now `projects-files`), Changes (now `projects-changes`)
+and **CI/CD**. The icon strip shows the three tabs (the shown one again folds the panel), then search and keys;
+machines and Claude accounts are in the status bar only. A red dot on CI/CD: a PR of the focused repo failed;
+amber: running.
 
+- **Files** shows the whole path of its folder at the top (with the machine for another machine; the start is cut
+  when too long, the tooltip has it all). Click it to copy the path. An open file has a toggle above its preview:
+  *View* (as shipped) and *Edit in vim*, which opens the file in vim in a new terminal split right of the focused
+  pane, on the file's machine, and goes back to View.
 - **Changes** has two modes: *Uncommitted* (as shipped, with the commit box) and *Branch*: everything the checked-out
   branch changes since it forked from the main branch (`origin/HEAD`, else main/master), committed or not, with its
   commits listed. The mode is remembered.
-- **CI/CD** lists the open PRs (GitHub, `gh`) or MRs (GitLab, `glab`) of the project's repos: the repo of each of the
-  project's places, or the repos directly under it. The forge is picked per repo from its remote: github.com is
-  GitHub, any other host GitLab (so `gitlab.bworktech.cz` works with `glab`'s login for it). Both always run on this
-  computer with `-R`. A PR whose branch is checked out by an agent of the project shows that agent and comes first.
-  Click a PR: all its jobs, the end of the failed job's log, **Send failure to <agent>** (types the job, the log tail
-  and the link into that agent's prompt with `hc send`, only on click), **Re-run failed**, **Open in browser**. A
-  notification comes when a PR turns red. It polls every minute while shown, every 5 minutes otherwise.
+- **CI/CD** lists the open PRs (GitHub, `gh`) or MRs (GitLab, `glab`) of the repo in the focused pane. It is the
+  repo the status bar's git item shows: the pane's folder on its machine, its git top level and its `origin` remote.
+  Focus a pane in another repo and the list reloads. With no git repo or no remote there, it says so. The forge is
+  picked from the remote: github.com is GitHub, any other host GitLab (so `gitlab.bworktech.cz` works with `glab`'s
+  login for it). Both always run on this computer with `-R`. A PR whose branch is checked out by an agent shows that
+  agent and comes first. Click a PR: all its jobs, the end of the failed job's log, **Send failure to <agent>** (types
+  the job, the log tail and the link into that agent's prompt with `hc send`, only on click), **Re-run failed**,
+  **Open in browser**. A notification comes when a PR of that repo turns red. It polls every minute while shown, every 5 minutes otherwise.
 - **Claude accounts**: the popup only switches. **Manage…** opens the cswap window with every account's 5 h, 7 d,
   per-model use and spend and cswap's commands: switch, disable/enable, alias, threshold, priority, map the focused
   folder, run Claude as an account in a new tab, Remote Control, Claude Desktop, sign in again, add, remove,
