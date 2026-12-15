@@ -34,8 +34,9 @@ export function initBar(view, cx) {
 
 // Key commands (keys.json "projects-status.<command>"), also sent by the dock.
 export function command(view, c, cx) {
-  if (c === "usage") {
-    // The same key again closes the window.
+  if (c === "usage") openAccounts();
+  else if (c === "manage") {
+    // The same command again closes the window.
     const open = shared("status.usageOpen") && view.st.usageId;
     if (open) { closeOverlay(view.st.usageId); view.st.usageId = null; } else view.st.usageId = openUsage();
   }
@@ -46,6 +47,7 @@ export function command(view, c, cx) {
 }
 
 export const openUsage = () => openOverlay({ mod: "projects-status", kind: "window", key: "projects-status-usage", width: 640, height: 760, props: { role: "usage" } });
+export const openAccounts = () => openOverlay({ mod: "projects-status", kind: "popup", width: 340, height: 120 + 56 * Math.max(1, shared("status.usage")?.accounts?.length ?? 3), props: { role: "accounts" } });
 export const openMachines = () => openOverlay({ mod: "projects-status", kind: "popup", width: 460, height: 640, props: { role: "machines" } });
 
 function once(view, what, cx, job) {
@@ -160,8 +162,8 @@ export function renderBar(view, cx) {
   const u = shared("status.usage");
   const a = u?.accounts?.find((x) => x.active);
   const five = a?.five?.pct, seven = a?.seven?.pct;
-  const usageItem = !a ? item("st-usage", st.errors.usage ?? "Claude usage: looking…", () => openUsage()).child(div().text_color(t.dim).child("Claude …"))
-    : item("st-usage", `Account #${a.n} ${label(a)}${a.plan ? ` (${a.plan})` : ""}\n5 h: ${five ?? "?"}%${a.five?.countdown ? `, resets in ${a.five.countdown}` : ""}\n7 d: ${seven ?? "?"}%${a.seven?.countdown ? `, resets in ${a.seven.countdown}` : ""}\nclick: all accounts`, () => openUsage())
+  const usageItem = !a ? item("st-usage", st.errors.usage ?? "Claude usage: looking…", () => openAccounts()).child(div().text_color(t.dim).child("Claude …"))
+    : item("st-usage", `Account #${a.n} ${label(a)}${a.plan ? ` (${a.plan})` : ""}\n5 h: ${five ?? "?"}%${a.five?.countdown ? `, resets in ${a.five.countdown}` : ""}\n7 d: ${seven ?? "?"}%${a.seven?.countdown ? `, resets in ${a.seven.countdown}` : ""}\nclick: switch account`, () => openAccounts())
       .child(div().text_color(t.muted).child("Claude"))
       .child(div().text_color(t.foreground).child(label(a)))
       .child(div().text_color(tone(t, level(five, 70, 90))).child(`5h ${Math.round(five ?? 0)}%`))

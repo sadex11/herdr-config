@@ -178,11 +178,14 @@ export function rollup(jobs) {
   return "ok";
 }
 
+// The useful line of a failed command's output (glab prints "ERROR" on a line of its own).
+const why = (r, tool) => (r.stderr || r.stdout || "").split("\n").map((l) => l.trim()).filter((l) => l && !/^error:?$/i.test(l)).pop() || `${tool} failed`;
+
 // Open PRs / MRs of a repo with their checks: [{ number, title, branch, url, draft, author, updated, state, jobs, pipeline }]
 export async function listPRs(remote) {
   if (remote.kind === "github") {
     const r = await exec("gh", ["pr", "list", "-R", remote.slug, "--state", "open", "--limit", "30", "--json", "number,title,headRefName,url,isDraft,author,updatedAt,statusCheckRollup,reviewDecision,mergeable"], { timeout: 20000 });
-    if (r.code !== 0) throw new Error((r.stderr || "gh failed").trim().split("\n")[0]);
+    if (r.code !== 0) throw new Error(why(r, "gh"));
     return JSON.parse(r.stdout).map((p) => {
       const jobs = (p.statusCheckRollup ?? []).map((c) => ({
         name: c.name ?? c.context ?? "check", state: state(c.conclusion || c.state || c.status),
@@ -193,7 +196,7 @@ export async function listPRs(remote) {
     });
   }
   const r = await exec("glab", ["mr", "list", "-R", remote.slug, "-F", "json", "-P", "30"], { timeout: 20000 });
-  if (r.code !== 0) throw new Error((r.stderr || "glab failed").trim().split("\n")[0]);
+  if (r.code !== 0) throw new Error(why(r, "glab"));
   const mrs = JSON.parse(r.stdout || "[]");
   // The MR list carries no pipeline: ask for each MR's latest one.
   const pipes = await Promise.all(mrs.map((m) => gitlabApi(remote, `projects/${encodeURIComponent(remote.path)}/merge_requests/${m.iid}/pipelines?per_page=1`).then((x) => x?.[0] ?? null, () => null)));
@@ -205,7 +208,7 @@ export async function listPRs(remote) {
 
 async function gitlabApi(remote, path, method) {
   const r = await exec("glab", ["api", "--hostname", remote.host, ...(method ? ["-X", method] : []), path], { timeout: 20000 });
-  if (r.code !== 0) throw new Error((r.stderr || "glab api failed").trim().split("\n")[0]);
+  if (r.code !== 0) throw new Error(why(r, "glab api"));
   return JSON.parse(r.stdout || "null");
 }
 
