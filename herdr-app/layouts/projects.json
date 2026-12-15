@@ -350,7 +350,7 @@
                           "id": "files",
                           "type": "block",
                           "content": {
-                            "mod": "files",
+                            "mod": "projects-files",
                             "props": {
                               "bare": true
                             }
@@ -360,9 +360,19 @@
                           "id": "changes",
                           "type": "block",
                           "content": {
-                            "mod": "changes",
+                            "mod": "projects-changes",
                             "props": {
                               "bare": true
+                            }
+                          }
+                        },
+                        {
+                          "id": "ci",
+                          "type": "block",
+                          "content": {
+                            "mod": "projects-status",
+                            "props": {
+                              "role": "ci"
                             }
                           }
                         }
@@ -398,22 +408,32 @@
               }
             },
             {
-              "id": "sheet-right-margin",
-              "type": "row",
-              "children": [],
+              "id": "dock",
+              "type": "block",
               "size": {
-                "px": 8
+                "px": 40
+              },
+              "content": {
+                "mod": "projects-status",
+                "props": {
+                  "role": "dock"
+                }
               }
             }
           ],
           "resizable": false
         },
         {
-          "id": "work-bottom",
-          "type": "row",
-          "children": [],
+          "id": "status-bar",
+          "type": "block",
           "size": {
-            "px": 8
+            "px": 28
+          },
+          "content": {
+            "mod": "projects-status",
+            "props": {
+              "role": "bar"
+            }
           }
         }
       ],

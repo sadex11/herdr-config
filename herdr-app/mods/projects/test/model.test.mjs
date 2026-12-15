@@ -1,7 +1,7 @@
 // node --test herdr-app/mods/projects/test/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseConfig, classify, placeSpaces, panelNames, rootsOf, tilde, repoOf, machineOf, OTHER } from "../model.js";
+import { parseConfig, classify, placeSpaces, panelNames, rootsOf, tilde, repoOf, machineOf, OTHER, editGroup, addGroup } from "../model.js";
 
 const config = parseConfig(JSON.stringify({
   groups: [
@@ -114,4 +114,28 @@ test("machineColour: config, defaults, stable fallback", async () => {
   assert.match(machineColour(c, "bad"), /^#[0-9a-f]{6}$/);
   assert.equal(machineColour(c, "rlyeh"), machineColour(c, "rlyeh"));
   assert.notEqual(machineColour(parseConfig(""), "mac"), machineColour(parseConfig(""), "dev-vm"));
+});
+
+test("icon: parsed, at most two characters, null when absent", () => {
+  const c = parseConfig(JSON.stringify({ groups: [{ name: "a", icon: "★" }, { name: "b", icon: "  " }, { name: "c", icon: "abc" }, { name: "d" }] }));
+  assert.deepEqual(c.groups.map((g) => g.icon), ["★", null, "ab", null]);
+});
+
+test("editGroup renames, recolours and sets or removes the icon, keeping folders and other keys", () => {
+  const text = JSON.stringify({ workspaces: { mac: "~/p" }, groups: [{ name: "acme", color: "#111111", folders: ["~/acme/**"] }, { name: "b", folders: ["~/b"] }] });
+  const out = JSON.parse(editGroup(text, "acme", { name: "Acme", colour: "#222222", icon: "◆" }));
+  assert.deepEqual(out.workspaces, { mac: "~/p" });
+  assert.deepEqual(out.groups[0], { name: "Acme", folders: ["~/acme/**"], colour: "#222222", icon: "◆" });
+  assert.deepEqual(out.groups[1], { name: "b", folders: ["~/b"] });
+  const cleared = JSON.parse(editGroup(JSON.stringify(out), "Acme", { icon: null }));
+  assert.equal("icon" in cleared.groups[0], false);
+});
+
+test("editGroup refuses a missing project, a taken name and the rail's names", () => {
+  const text = addGroup(addGroup(null, { name: "a", folders: ["~/a"] }), { name: "b", folders: ["~/b"] });
+  assert.throws(() => editGroup(text, "x", { name: "y" }), /no project/);
+  assert.throws(() => editGroup(text, "a", { name: "b" }), /already/);
+  assert.throws(() => editGroup(text, "a", { name: OTHER }), /taken/);
+  assert.throws(() => editGroup(text, "a", { name: " " }), /name/);
+  assert.equal(JSON.parse(editGroup(text, "a", { name: "a" })).groups[0].name, "a");
 });

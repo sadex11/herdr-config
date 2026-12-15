@@ -32,6 +32,17 @@
     "cmd-[": "projects.prev",
     "cmd-ctrl-]": "projects.panel_next",
     "cmd-ctrl-[": "projects.panel_prev",
-    "cmd-alt-j": "projects.waiting"
+    "cmd-alt-j": "projects.waiting",
+    "cmd-alt-b": "projects-status.panel",
+    "cmd-shift-e": "projects-status.files",
+    "cmd-shift-g": "projects-status.changes",
+    "cmd-shift-i": "projects-status.ci",
+    "cmd-shift-m": "projects-status.machines",
+    "cmd-shift-u": "projects-status.usage",
+    "cmd-shift-o": "projects-status.search-files",
+    "cmd-shift-f": "projects-status.search-text",
+    "cmd-alt-e": "projects.edit",
+    "cmd-alt-n": "projects-status.attention",
+    "cmd-k": "app.help"
   }
 }

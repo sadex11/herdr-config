@@ -31,6 +31,7 @@ import { CONFIG_FILE, OTHER, ALL, LOCAL, machineColour, parseConfig, classify, p
 import { DESK_KEY, splitsOf, restorable, withRecord } from "./desk.js";
 import { record, newest, afterMove } from "./history.js";
 import { initTask, renderTask, releaseTask } from "./task.js";
+import { initEdit, renderEdit, releaseEdit } from "./edit.js";
 import { initFolders, renderFolders, releaseFolders } from "./folders.js";
 import { compareSpaces, compareAgents } from "./order.js";
 
@@ -124,6 +125,8 @@ export default class Projects extends View {
     this.deskBusy = false;
     if (this.menu === "project") this.initNewProject();
     if (this.menu === "task") initTask(this, cx);
+    if (this.menu === "edit") initEdit(this);
+    this.renaming = null; // { kind: "space" | "agent", id, input }: the name being edited in place
     if (this.role === "empty") initEmpty(this, cx);
     cx.spawn(async (cx) => {
       await this.loadConfig(cx);
@@ -378,7 +381,9 @@ export default class Projects extends View {
     const names = this.panels();
     const shown = this.shownPanel();
     let n;
-    if ((n = c.match(/^panel[:_-]?(\d)$/))) {
+    if (c === "edit") {
+      this.editProject(shown);
+    } else if ((n = c.match(/^panel[:_-]?(\d)$/))) {
       const i = Number(n[1]);
       if (i < names.length) this.switchPanel(names[i], m);
     } else if (c === "panel_next" || c === "panel_prev" || c === "panel.next" || c === "panel.prev") {
@@ -550,7 +555,9 @@ export default class Projects extends View {
       this.save();
     }
     const g = this.config.groups.find((x) => x.name === here.project);
-    const crumb = { project: here.project === OTHER ? null : here.project, colour: g?.colour ?? null, space: here.wide ? "Whole project" : here.s.name, machine: here.machine, machineColour: this.mcol(here.machine) };
+    // places: where the project's spaces are (machine, folder), for the status mod's CI tab.
+    const places = [...new Map(list.filter((x) => x.project === here.project).map((x) => [`${x.machine}:${x.folder}`, { machine: x.machine, folder: x.folder, space: x.id }])).values()];
+    const crumb = { project: here.project === OTHER ? null : here.project, colour: g?.colour ?? null, space: here.wide ? "Whole project" : here.s.name, machine: here.machine, machineColour: this.mcol(here.machine), places };
     if (JSON.stringify(crumb) !== JSON.stringify(shared(CRUMB_KEY))) setShared(CRUMB_KEY, crumb);
     this.syncEmpty();
   }
@@ -715,9 +722,10 @@ export default class Projects extends View {
       .when(!later && a.status !== "blocked" && this.laterDone(a.address, this.inFront()), (el) => el.bg(`${t.done}29`))
       .hover((s) => s.bg(t.hover)).cursor_pointer()
       .tooltip([this.name(a), later && "seen, still waiting for your answer", this.laterDone(a.address, this.inFront()) && "finished, seen, no new work yet", a.tab_name && `tab ${a.tab_name}`, a.address, n <= 9 && `⌘${n}`].filter(Boolean).join(" · "))
-      .on_click((_e, cx) => { cx.stop_propagation(); run("agent.focus", { terminal: a.address }); })
+      .on_click((e, cx) => { cx.stop_propagation(); if (e.click_count === 2) this.startRename("agent", a.pane, a.pane_name ?? this.name(a), cx); else run("agent.focus", { terminal: a.address }); })
       .child(mark(t, a.status))
-      .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(a.status === "idle" && !a.focused ? t.muted : t.foreground).child(this.name(a)))
+      .child(this.renaming?.kind === "agent" && this.renaming.id === a.pane ? this.renameField(t, 12.5)
+        : div().flex_1().min_w(0).truncate().text_size(12.5).text_color(a.status === "idle" && !a.focused ? t.muted : t.foreground).child(this.name(a)))
       .when(Boolean(this.where(t, row, r.where)), (el) => el.child(this.where(t, row, r.where)))
       .when(r.machine !== row.machine, (el) => el.child(badge(t, r.machine, this.mcol(r.machine))))
       .when(helpers.length > 0, (el) => el.child(h_flex().id(`p-fold-${a.address}`).h(16).px(3).gap(2).rounded(4).flex_none().items_center()
@@ -830,7 +838,7 @@ export default class Projects extends View {
     const fill = spaceFill(t, colors[s.id]);
     const mk = row.wide
       ? h_flex().size(22).flex_none().rounded(6).border_1().border_color(p.colour ?? t.accent).items_center().justify_center()
-        .text_size(11.5).font_bold().text_color(p.colour ?? t.accent).child(letter(p.name))
+        .text_size(11.5).font_bold().text_color(p.colour ?? t.accent).child(this.markOf(p.name))
       : h_flex().size(22).flex_none().rounded(6).bg(fill).items_center().justify_center().text_size(11.5).font_bold().text_color("#ffffff").child(letter(s.name));
     const name = row.wide ? "Whole project" : s.name;
     const rows = row.roots.flatMap((r) => {
@@ -842,14 +850,15 @@ export default class Projects extends View {
     return v_flex().id(`p-space-${s.id}`).flex_none().mb(2).px(8).py(6).gap(4).rounded(10)
       .when(s.active, (el) => el.bg(t.selected)).when(!s.active, (el) => el.hover((x) => x.bg(t.hover)))
       .cursor_pointer()
-      .tooltip([row.wide ? `${p.name} root` : s.name, tilde(row.folder), row.machine, "right-click: project, rename, close"].filter(Boolean).join(" · "))
-      .on_click(() => run("space.select", { id: s.id }))
+      .tooltip([row.wide ? `${p.name} root` : s.name, tilde(row.folder), row.machine, !row.wide && "double-click: rename", "right-click: project, rename, close"].filter(Boolean).join(" · "))
+      .on_click((e, cx) => { if (e.click_count === 2 && !row.wide) this.startRename("space", s.id, s.named ? s.name : "", cx); else run("space.select", { id: s.id }); })
       .on_mouse_down("right", () => this.spaceMenu(s.id))
       .child(h_flex().gap(10).items_start()
         .child(mk)
         .child(v_flex().flex_1().min_w(0).gap(1)
           .child(h_flex().gap(6).items_center()
-            .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).when(s.active, (el) => el.font_semibold()).child(name))
+            .child(this.renaming?.kind === "space" && this.renaming.id === s.id ? this.renameField(t, 13)
+              : div().flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).when(s.active, (el) => el.font_semibold()).child(name))
             .child(badge(t, row.machine, this.mcol(row.machine))))
           .child(h_flex().gap(5).text_size(11).text_color(t.dim).min_w(0)
             .when(needs > 0, (el) => el.child(div().flex_none().text_color(t.blocked).font_semibold().child(`${needs} needs you`)).child(div().flex_none().child("·")))
@@ -916,6 +925,48 @@ export default class Projects extends View {
         .child(div().text_color(this.mcol(x.name ?? LOCAL)).child(x.name ?? "This computer"))));
   }
 
+  // A project's rail mark: its icon from space-groups.json, else its name's first letter.
+  markOf(name) {
+    return this.config.groups.find((g) => g.name === name)?.icon ?? letter(name);
+  }
+
+  editProject(name) {
+    if (name === ALL || name === OTHER) return;
+    openOverlay({ mod: "projects", kind: "dialog", width: 470, height: 540, props: { menu: "edit", project: name } });
+  }
+
+  // Rename a space or an agent in place (double-click its name). Enter saves (space.rename, or
+  // pane.rename for an agent), Esc or leaving the field keeps the old name, an empty name gives the
+  // space its automatic name again.
+  startRename(kind, id, value, cx) {
+    this.renaming?.input?.release();
+    const input = InputState.new({ value });
+    const r = { kind, id, input };
+    input.on("submit", (_e, cx) => this.finishRename(r, true, cx));
+    input.on("blur", (_e, cx) => this.finishRename(r, false, cx));
+    this.renaming = r;
+    input.focus();
+    cx.notify();
+  }
+
+  finishRename(r, save, cx) {
+    if (this.renaming !== r) return;
+    const name = r.input.value().trim();
+    this.renaming = null;
+    if (save) {
+      if (r.kind === "space") run("space.rename", { id: r.id, name });
+      else if (name) run("pane.rename", { pane: r.id, name });
+    }
+    cx.notify();
+  }
+
+  renameField(t, size) {
+    return div().id("p-rename").flex_1().min_w(0).h(22).px(6).rounded(5).border_1().border_color(t.accent).bg(t.background)
+      .on_click((_e, cx) => cx.stop_propagation())
+      .on_key_down((e, cx) => { if (e.key === "escape") { const r = this.renaming; this.renaming = null; r?.input?.blur(); cx.stop_propagation(); cx.notify(); } })
+      .child(Input.new(this.renaming.input).h_full().text_size(size).text_color(t.foreground));
+  }
+
   rail(t, m, shown) {
     const names = this.panels();
     const chrome = t.chrome ?? t.surface;
@@ -924,13 +975,14 @@ export default class Projects extends View {
       const on = name === shown;
       const n = name === ALL ? 0 : p?.needs ?? 0;
       const colour = name === ALL || name === OTHER ? t.raised : p?.colour ?? t.accent;
-      const text = name === ALL ? "All" : name === OTHER ? "…" : letter(name);
+      const text = name === ALL ? "All" : name === OTHER ? "…" : this.markOf(name);
       const markEl = h_flex().id(`p-rail-${name}`).relative().size(34).rounded(10).bg(colour).items_center().justify_center()
         .text_size(name === ALL ? 11 : 14).font_bold().text_color(name === ALL || name === OTHER ? t.muted : "#ffffff").cursor_pointer()
         .when(on, (el) => el.border_2().border_color(t.foreground))
         .when(!on && !p?.spaces?.length && name !== ALL, (el) => el.opacity(0.5))
-        .tooltip(`${name === OTHER ? "Other (one-repo projects)" : name}${p?.needs ? ` · ${p.needs} need${p.needs === 1 ? "s" : ""} you` : ""} · ⌃${i}`)
-        .on_click((_e, cx) => { this.switchPanel(name, m); cx.notify(); })
+        .tooltip(`${name === OTHER ? "Other (one-repo projects)" : name}${p?.needs ? ` · ${p.needs} need${p.needs === 1 ? "s" : ""} you` : ""} · ⌃${i}${name !== ALL && name !== OTHER ? " · right-click: name, mark, colour" : ""}`)
+        .on_click((e, cx) => { if (e.click_count === 2) this.editProject(name); else this.switchPanel(name, m); cx.notify(); })
+        .on_mouse_down("right", () => this.editProject(name))
         .child(text)
         .when(n > 0, (el) => el.child(h_flex().absolute().right(-6).bottom(-5).min_w(17).h(17).px(4).rounded_full().bg(t.blocked)
           .border_2().border_color(chrome).items_center().justify_center().text_size(10).font_bold().text_color("#ffffff").child(String(n))))
@@ -963,7 +1015,7 @@ export default class Projects extends View {
           .children(list.map((p) => h_flex().id(`p-over-${p.name}`).flex_none().gap(10).px(8).py(6).rounded(10).items_start().cursor_pointer()
             .hover((s) => s.bg(t.hover)).on_click((_e, cx) => { this.switchPanel(p.name, m); cx.notify(); })
             .child(h_flex().size(22).flex_none().rounded(6).bg(p.name === OTHER ? t.raised : p.colour ?? t.accent).items_center().justify_center()
-              .text_size(11.5).font_bold().text_color(p.name === OTHER ? t.muted : "#ffffff").child(p.name === OTHER ? "…" : letter(p.name)))
+              .text_size(11.5).font_bold().text_color(p.name === OTHER ? t.muted : "#ffffff").child(p.name === OTHER ? "…" : this.markOf(p.name)))
             .child(v_flex().flex_1().min_w(0)
               .child(h_flex().gap(6).items_center().child(div().flex_1().truncate().text_size(13).font_semibold().child(p.name)).child(keyHint(t, `⌃${names.indexOf(p.name)}`)))
               .child(h_flex().gap(5).text_size(11).text_color(t.dim)
@@ -1067,6 +1119,8 @@ export default class Projects extends View {
     this.folderInput?.release();
     releaseTask(this);
     releaseFolders(this);
+    releaseEdit(this);
+    this.renaming?.input?.release();
   }
 
   draftGroup() {
@@ -1167,6 +1221,7 @@ export default class Projects extends View {
     if (this.role === "empty") return renderEmpty(this, t);
     if (this.menu === "space") return this.renderSpaceMenu(t);
     if (this.menu === "task") return renderTask(this, t, cx);
+    if (this.menu === "edit") return renderEdit(this, t, cx, { swatches: SWATCHES, letter });
     if (this.menu === "folders") return this.fp ? renderFolders(this, t, cx) : v_flex().size_full().p(12).bg(t.popover).text_size(12).text_color(t.dim).child("looking…");
     if (this.menu === "project") return this.renderNewProject(t, cx);
     const m = this.model();
