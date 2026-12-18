@@ -30,7 +30,7 @@ import { initEmpty, renderEmpty, EMPTY_KEY, STACK, MAIN, EMPTY } from "./empty.j
 import { CONFIG_FILE, OTHER, ALL, LOCAL, machineColour, parseConfig, classify, placeSpaces, panelNames, rootsOf, machineOf, repoOf, tilde, colourFor, addGroup } from "./model.js";
 import { DESK_KEY, splitsOf, restorable, withRecord } from "./desk.js";
 import { record, newest, afterMove } from "./history.js";
-import { initTask, renderTask, releaseTask } from "./task.js";
+import { initTask, loadRoots, renderTask, releaseTask } from "./task.js";
 import { initEdit, renderEdit, releaseEdit } from "./edit.js";
 import { initFolders, renderFolders, releaseFolders } from "./folders.js";
 import { compareSpaces, compareAgents } from "./order.js";
@@ -131,6 +131,7 @@ export default class Projects extends View {
     cx.spawn(async (cx) => {
       await this.loadConfig(cx);
       if (this.menu === "folders") { initFolders(this, cx); cx.notify(); }
+      if (this.menu === "task") { loadRoots(this, cx); cx.notify(); }
     });
     if (checking()) return;
     if (!this.menu && !this.role) {

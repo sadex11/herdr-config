@@ -102,7 +102,7 @@ export function workspaceRoot(config, machine) {
 
 // Folder names from the lines of `ls -1dp` after its first line (pwd): no hidden ones, sorted, case-blind.
 export function folderList(lines) {
-  return lines.map((l) => l.trim().replace(/\/$/, "")).filter((n) => n && !n.startsWith("."))
+  return lines.map((l) => l.trim().replace(/\/+$/, "")).filter((n) => n && !n.startsWith("."))
     .sort(byName);
 }
 
