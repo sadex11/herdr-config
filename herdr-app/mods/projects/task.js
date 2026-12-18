@@ -42,7 +42,6 @@ export function initTask(view, cx) {
   view.taskName.on("change", (_e, cx) => { view.tk.error = null; cx.notify(); });
   view.taskName.on("submit", (_e, cx) => createTask(view, cx));
   view.taskText.focus();
-  for (const m of machineNames()) loadRoot(view, cx, m);
   // Opened from a machine's button: that machine is chosen.
   if (p.machine) { view.tk.machine = p.machine; view.tk.chosen = true; loadAgents(view, cx, p.machine); }
 }
@@ -50,6 +49,12 @@ export function initTask(view, cx) {
 export function releaseTask(view) {
   view.taskText?.release();
   view.taskName?.release();
+}
+
+// Look for the project's root on every machine. Called once the projects file is read (main.js):
+// before that the project has no roots, and every machine would be cached as "not there".
+export function loadRoots(view, cx) {
+  for (const m of machineNames()) loadRoot(view, cx, m);
 }
 
 function loadRoot(view, cx, machine) {
@@ -64,7 +69,7 @@ function loadRoot(view, cx, machine) {
       const r = await exec("sh", ["-c", `cd ${cdScript(target.base)} 2>/dev/null && pwd && ls -1dp */ 2>/dev/null`], { on: machine === LOCAL ? undefined : machine, timeout: 8000 });
       const lines = r.stdout.split("\n").map((l) => l.trim()).filter(Boolean);
       tk.roots[machine] = r.code === 0 && lines[0]
-        ? { state: "ok", dir: lines[0], repos: lines.slice(1).map((l) => l.replace(/\/$/, "")).filter((n) => !n.startsWith(".")) }
+        ? { state: "ok", dir: lines[0], repos: lines.slice(1).map((l) => l.replace(/\/+$/, "")).filter((n) => !n.startsWith(".")) }
         : { state: "missing" };
     } catch { tk.roots[machine] = { state: "down" }; }
     cx.notify();
