@@ -215,7 +215,7 @@ amber: running.
 - **CI/CD** lists the open PRs (GitHub, `gh`) or MRs (GitLab, `glab`) of the repo in the focused pane. It is the
   repo the status bar's git item shows: the pane's folder on its machine, its git top level and its `origin` remote.
   Focus a pane in another repo and the list reloads. With no git repo or no remote there, it says so. The forge is
-  picked from the remote: github.com is GitHub, any other host GitLab (so `gitlab.example.com` works with `glab`'s
+  picked from the remote: github.com is GitHub, any other host GitLab (so a self-hosted `gitlab.example.com` works with `glab`'s
   login for it). Both always run on this computer with `-R`. A PR whose branch is checked out by an agent shows that
   agent and comes first. Click a PR: all its jobs, the end of the failed job's log, **Send failure to <agent>** (types
   the job, the log tail and the link into that agent's prompt with `hc send`, only on click), **Re-run failed**,
@@ -231,11 +231,14 @@ amber: running.
 
 ```json
 { "url": "http://<hub>:8090", "identity": "herdr-reader@herdr.local", "password": "…",
+  "web": "https://<the hub in the browser>",
   "machines": { "rlyeh": "", "dev-vm": "dev-vm", "cc-pi": "pi" } }
 ```
 
-`machines` maps Beszel's system names to hc machines (`""` is this computer). Mods may not `fetch` without a network
-grant, so all of this goes through `exec` (curl, git, gh, glab, cswap).
+`machines` maps Beszel's system names to hc machines (`""` is this computer). `web`, optional, is the address
+**Open Beszel** in the Machines popover opens; without it the button is off. It lives in this file, not in the repo,
+because it names the tailnet. Mods may not `fetch` without a network grant, so all of this goes through `exec`
+(curl, git, gh, glab, cswap).
 
 **Search** (cmd-shift-f text, cmd-shift-o file names, or the strip's magnifier): look in *This space*, the *Project*
 (its places, from the Projects sidebar) or *All projects*, per machine. Names come from `git ls-files`, text from `rg`

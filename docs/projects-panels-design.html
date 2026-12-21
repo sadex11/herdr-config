@@ -158,12 +158,12 @@ td.nw{white-space:nowrap}
 <li><b>All</b> is the overview: one row per project with its counts, and every waiting agent across projects.</li>
 </ul>
 <div class="keys" id="keys" aria-label="Switch panel">
-<button data-go="all">⌃0 All</button><button data-go="ac">⌃1 acme</button><button data-go="gx">⌃2 globex</button><button data-go="oth">⌃3 Other</button>
+<button data-go="all">⌃0 All</button><button data-go="ca">⌃1 acme</button><button data-go="cb">⌃2 globex</button><button data-go="oth">⌃3 Other</button>
 </div>
 <div class="toast"><div class="t1"><span class="mk"><i class="need"></i></span>search index fix needs you</div>
 <div class="t2">globex › orders-api · mac</div>
 <div class="t2" style="margin-top:8px">Shown inside Herdr when the agent is in a panel you are not looking at. Click, or <span class="kb">⌃2</span>.</div></div>
-<div class="tabbar"><span class="crumb"><span class="badge" style="width:16px;height:16px;font-size:9.5px;background:#5b8def">B</span>acme <span class="dim">›</span> checkout <span class="bd">dev-vm</span></span><span class="tab on">SHOP-101 vault rotate</span><span class="tab">2</span></div>
+<div class="tabbar"><span class="crumb"><span class="badge" style="width:16px;height:16px;font-size:9.5px;background:#5b8def">A</span>acme <span class="dim">›</span> checkout <span class="bd">dev-vm</span></span><span class="tab on">APP-101 vault rotate</span><span class="tab">2</span></div>
 <p class="cap" style="margin-top:6px">The tab bar keeps the project and space of what is in front.</p>
 </div>
 </div>
@@ -235,7 +235,7 @@ td.nw{white-space:nowrap}
     { "name": "acme", "colour": "#5b8def",
       "folders": ["~/projects/acme/**", "dev-vm:~/projects/acme/**"] },
     { "name": "globex", "colour": "#3fae6a",
-      "folders": ["~/PycharmProjects/globex/**"] }
+      "folders": ["~/projects/globex/**"] }
   ]
 }</pre>
 <ul>
@@ -293,21 +293,21 @@ td.nw{white-space:nowrap}
 {
   const P = [
     { id: "all", name: "All", mark: "◫", cls: "all", key: "0" },
-    { id: "ac", name: "acme", mark: "B", colour: "#5b8def", key: "1", machines: ["mac", "dev-vm"],
+    { id: "ca", name: "acme", mark: "A", colour: "#5b8def", key: "1", machines: ["mac", "dev-vm"],
       spaces: [
         { name: "Whole project", wide: true, m: "mac", meta: "1 agent · 1 working · 2 helpers",
-          agents: [{ n: "coord", s: "working", age: "3h", helpers: [{ n: "impl-shop102", s: "working", tag: "checkout", m: "dev-vm" }, { n: "review-storefront", s: "done", tag: "storefront" }] }] },
+          agents: [{ n: "coord", s: "working", age: "3h", helpers: [{ n: "impl-app102", s: "working", tag: "checkout", m: "dev-vm" }, { n: "review-storefront", s: "done", tag: "storefront" }] }] },
         { name: "checkout", L: "C", c: "#22a99a", m: "dev-vm", on: true, meta: '<span class="red">1 needs you</span> · 1 agent · ⑂ dev',
-          agents: [{ n: "SHOP-101 vault rotate", s: "blocked" }], mirror: "impl-shop102 · for coord" },
-        { name: "checkout-shop101", L: "C", c: "#22a99a", m: "mac", meta: "⑂ SHOP-101 · 1 tab · no agents" },
+          agents: [{ n: "APP-101 vault rotate", s: "blocked" }], mirror: "impl-app102 · for coord" },
+        { name: "checkout-app101", L: "C", c: "#22a99a", m: "mac", meta: "⑂ APP-101 · 1 tab · no agents" },
         { name: "system-composer", L: "S", c: "#e3814f", m: "dev-vm", meta: "1 agent · 1 done", agents: [{ n: "composer-tests", s: "done" }] }],
-      waiting: [{ n: "SHOP-101 vault rotate", s: "blocked", where: "checkout · dev-vm", kind: "needs you", t: "#1" }, { n: "review-storefront", s: "done", where: "storefront, for coord", kind: "read and close", t: "6m" }] },
-    { id: "gx", name: "globex", mark: "M", colour: "#3fae6a", key: "2", machines: ["mac"],
+      waiting: [{ n: "APP-101 vault rotate", s: "blocked", where: "checkout · dev-vm", kind: "needs you", t: "#1" }, { n: "review-storefront", s: "done", where: "storefront, for coord", kind: "read and close", t: "6m" }] },
+    { id: "cb", name: "globex", mark: "B", colour: "#3fae6a", key: "2", machines: ["mac"],
       spaces: [
-        { name: "orders-api", L: "A", c: "#3fae6a", m: "mac", on: true, meta: '<span class="red">1 needs you</span> · 1 agent · 1 helper',
+        { name: "orders-api", L: "O", c: "#3fae6a", m: "mac", on: true, meta: '<span class="red">1 needs you</span> · 1 agent · 1 helper',
           agents: [{ n: "search index fix", s: "blocked", helpers: [{ n: "impl-tests", s: "done" }] }] },
         { name: "admin-ui", L: "A", c: "#d9649a", m: "mac", meta: "1 agent · 1 working", agents: [{ n: "table filters", s: "working", age: "12m" }] },
-        { name: "billing-service", L: "A", c: "#e3814f", m: "mac", meta: "2 tabs · no agents" }],
+        { name: "sync-service", L: "S", c: "#e3814f", m: "mac", meta: "2 tabs · no agents" }],
       waiting: [{ n: "search index fix", s: "blocked", where: "orders-api · mac", kind: "needs you", t: "#1" }] },
     { id: "oth", name: "Other", mark: "…", cls: "oth", key: "3", machines: ["mac", "dev-vm"],
       spaces: [
@@ -333,8 +333,8 @@ td.nw{white-space:nowrap}
   const qitem = (w, p) => `<div class="qi"${p ? ` data-go="${p.id}"` : ""}><div class="l1">${mk(w.s)}<span class="n">${w.n}</span><span class="ag">${w.t}</span></div><div class="l2"><span class="${w.s === "blocked" ? "red" : "blue"}">${w.kind}</span> · ${p ? p.name + " › " : ""}${w.where}</div></div>`;
   const foot = '<div class="foot"><span><i></i>This computer</span><span><i></i>dev-vm</span><span><i class="x"></i>pi</span></div>';
   const rail = document.getElementById("rail"), pan = document.getElementById("pan"), keys = document.getElementById("keys");
-  let shown = "ac";
-  try { shown = localStorage.getItem("hp.panel") || "ac"; } catch (e) {}
+  let shown = "ca";
+  try { shown = localStorage.getItem("hp.panel") || "ca"; } catch (e) {}
   let num = 0, pick = 0;
   const draw = () => {
     num = 0;

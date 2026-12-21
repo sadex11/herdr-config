@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 (DS-73)
+
+- Machines popover: **Open Beszel** opens `web` from `~/.config/herdr-beszel/reader.json` and is off without it
+  (the address was in the code). Client names in the docs and the design page are neutral examples now.
+
 ## 2026-12-15 (DS-25)
 
 - Status bar under the panes: git and CI of the focused pane, CPU and memory per machine (Beszel, read-only user),
@@ -16,7 +21,7 @@
 ## 2026-12-14
 
 - The projects folder is `~/projects` on every machine, the Mac included (DS-15 moved the Mac off `~/PycharmProjects`).
-  Shared repos sit in `~/projects/work/`, acme in `~/projects/acme/`; `workspaces` in `space-groups.json` still overrides it.
+  Shared repos sit in `~/projects/work/`, a client's repos in `~/projects/<client>/`; `workspaces` in `space-groups.json` still overrides it.
 
 ## 2026-12-10
 
