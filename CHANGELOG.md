@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-22
+## 2026-12-22 (Move to machine)
 
 - Projects: right-click a session, **Move to machine**, pick one. It keeps running here until the copy there is
   confirmed; a working session moves when its turn ends, and the menu can cancel. Needs a `move-session` command on each

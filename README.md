@@ -29,6 +29,8 @@ What it gives:
   with a one-click account switch; Changes for the whole branch, the project's PRs/MRs and their pipelines.
 - **Search the project**: file names or text in every repo of the project, on every machine, with a file viewer.
 - **Rename in place**: a project's name, mark and colour from its rail mark; spaces and agents by double-click.
+- **Move a session to another machine**: right-click it and pick the machine. It keeps running until its copy there is
+  confirmed. Needs a `move-session` command that is not in this repo ([Move a session](#move-a-session)).
 
 Versions it was built and tested on (2026-12-06): Herdr app 0.1.20, herdr-core (`hc`) 0.1.23 on macOS, Debian 13
 x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
@@ -43,6 +45,7 @@ x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
 | **Search** the project's repos on every machine<br><img src="docs/images/search.png" width="400" alt="Search dialog"> | **Machines**: the last hour<br><img src="docs/images/machines.png" width="400" alt="Machines popover"> |
 | **Claude accounts**: use, when it renews, switch<br><img src="docs/images/accounts.png" width="400" alt="Claude accounts popup"> | **Edit a project**: name, mark, colour<br><img src="docs/images/edit-project.png" width="400" alt="Edit project dialog"> |
 | **Closing a helper** asks first<br><img src="docs/images/close-helper.png" width="400" alt="Close question"> | **Hold a machine's +**: its project folders<br><img src="docs/images/folders.png" width="400" alt="Folder list"> |
+| **Move a session**: right-click it, pick the machine<br><img src="docs/images/move-menu.png" width="300" alt="Move to machine menu"> | **What will move**, before anything happens<br><img src="docs/images/move-session.png" width="400" alt="Move session dialog"> |
 
 The status bar:
 
@@ -209,9 +212,40 @@ The rest is as before:
   its pane if it has one. No split.
 - **Hidden** lists sessions hidden with the pane's × (below). Click one to open it again as a tab: in the space it was
   hidden from, else in a space of its project and repo on its machine, else in a new space in its folder.
+- **Right-click a session**: move it to another machine ([Move a session](#move-a-session)), or open its space's menu.
 - **Right-click a space**: move it to a project, or Herdr's own menu (rename, colour, close). Finished terminals are not shown.
 
 Tests for the folder rules: `node --test herdr-app/mods/projects/test/model.test.mjs`.
+
+## Move a session
+
+Right-click a Claude Code session in the sidebar (a hidden one too) and pick a machine under **Move to machine**. The
+session's own machine is left out; one that is connecting or offline is shown but cannot be picked. A dialog says what
+will move and where to; **Move** starts it.
+
+- **Moves**: the conversation, and the project's folder or repo with its uncommitted, untracked and ignored files. That
+  includes files such as `.env`, so move only to machines you trust with them.
+- **Does not move**: `node_modules`, `.venv` and caches, and background commands the session started, which end.
+- **The old folder stays.** If the repo is on the target already, the session arrives in a new git worktree of it.
+- **The original keeps running until the copy is confirmed.** A working session moves when its turn ends (**Move when it
+  finishes**); until then its right-click menu has **Cancel the move to <machine>**. While it moves, its row shows the step
+  in place of the age. A failed move says "not moved": click it for the reason and the log.
+- **Refused**: a session that waits for your answer, one with helpers that would end with it, a plain shell.
+
+It is tested with Claude Code, between a Mac, a Debian VM and a Raspberry Pi. The menu also accepts Codex sessions, but
+moving one has not been tried on real machines.
+
+**It needs a command that is not in this repo.** The sidebar only draws the menu and follows the move; the work is done by
+`move-session`, looked for on the PATH of the session's machine, then in `~/.local/bin`. Another one can be named in
+`space-groups.json`: `"move": { "command": "~/bin/my-move" }`. Without it the dialog says it is missing, and everything
+else works. To write your own, answer these calls with one JSON object holding `"contract": 1`:
+
+| Call | Answer |
+| :- | :- |
+| `plan <target> --terminal <t> --json [--when-idle]` | Changes nothing. `ok`, `checks` (`[{check, ok, level, detail}]`, level `ok`, `warn` or `block`), `cwd`, `dst_cwd`, `mode` (`copy`, `worktree`, `clone`, `shared`, `transcript`), `renamed`, `size_kb`, `git` (`{dirty, untracked}`) |
+| `go <target> --terminal <t> --json --note wait [--when-idle] [--label K=V]…` | Starts the move and returns at once: the same, plus `job`. The labels go on the new terminal, so Herdr shows it in the right space |
+| `status --json` | `jobs`: `[{job, terminal, target, step, ok, stopped, address, dst_cwd, error, warning, log, started}]`. `ok` is null while it runs; `step` is `queued`, `waiting`, `copying`, `starting`, `confirming`, `stopping`, `done`, `failed` or `cancelled` |
+| `cancel <job> --json` | `ok`, `message` |
 
 ## Status bar, right panel, search (DS-25)
 

@@ -46,6 +46,10 @@ blue dot with "done", **idle** a hollow ring.
 - **+** in the panel's header starts a task: machine, repo, agent, first message, name. Hold a machine's **+** half a
   second for the folders in its projects folder. Right-click or double-click a rail mark to change name, mark and colour;
   double-click a space or agent to rename it; right-click a space to move it to another project.
+- Right-click a session for **Move to machine** and pick one. A dialog says what will move (conversation, folder or repo
+  with uncommitted, untracked and ignored files such as `.env`; not `node_modules`, `.venv` or caches) and where to. The
+  original runs until the copy is confirmed; a working session moves when its turn ends, and the menu can cancel. The row
+  shows the step, or "not moved" with the reason on a click. This needs a command that is not included: see Watch out.
 - A project with no spaces shows an empty state in place of the panes.
 - When an agent starts waiting, the Dock icon counts it and, while Herdr is not in front, a macOS notification says who. A
   click goes there. It is withdrawn once the agent moves on.
@@ -84,7 +88,7 @@ blue dot with "done", **idle** a hollow ring.
 
 | Mod | What it is | Runs |
 | :- | :- | :- |
-| `projects` | The sidebar; `role: "empty"` is the empty state; `menu` opens its dialogs. `model.js`, `desk.js`, `history.js`, `order.js` and `taskplan.js` are plain logic with tests in `test/` | `sh`, `hc`, `terminal-notifier`, `osascript` |
+| `projects` | The sidebar; `role: "empty"` is the empty state; `menu` opens its dialogs. `model.js`, `desk.js`, `history.js`, `order.js`, `taskplan.js` and `moveplan.js` are plain logic with tests in `test/` | `sh`, `hc`, `terminal-notifier`, `osascript`, `move-session` |
 | `projects-status` | Roles `bar`, `dock`, `ci`, `machines`, `accounts`, `usage`, `term` | `git`, `gh`, `glab`, `cswap`, `curl`, `cat`, `open`, `hc` |
 | `projects-search` | Search dialog; `role: "view"` is the file viewer | `git`, `rg`, `pbcopy` |
 | `projects-files`, `projects-changes` | Herdr's `files` and `changes` (0.1.21) with the additions above | `git`, `sh`, `pbcopy` |
@@ -106,6 +110,10 @@ Beside the layout and mods:
 
 ## Watch out
 
+- **Move to machine needs a `move-session` command on each machine, and it is not part of this layout.** Without it the
+  dialog says so and the rest works. The calls it must answer are in the repo's
+  [README, "Move a session"](https://github.com/sadex11/herdr-config#move-a-session), so you can write one. Tested with
+  Claude Code sessions only. A session waiting for an answer or with running helpers is refused.
 - What needs a program shows a dim placeholder without it and the rest goes on: `gh` / `glab` for CI, `cswap`
   (claude-swap) for Claude accounts, a [Beszel](https://beszel.dev) hub with `~/.config/herdr-beszel/reader.json` for
   machine load, `terminal-notifier` for clickable notifications, Brave for links. Not using Brave? Remove `brave` from
