@@ -17,7 +17,8 @@
 // without the click if that fails), withdrawn once it stops waiting.
 //
 // Opened as a popup with props { menu: "space", space }, or as a dialog with { menu: "project" } (New
-// project) or { menu: "task", project } (New task, task.js), it draws that instead.
+// project) or { menu: "task", project } (New task, task.js), it draws that instead; { menu: "agent" | "move" |
+// "moveinfo", terminal } is Move to machine (move.js).
 
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
@@ -33,6 +34,7 @@ import { record, newest, afterMove } from "./history.js";
 import { initTask, loadRoots, renderTask, releaseTask } from "./task.js";
 import { initEdit, renderEdit, releaseEdit } from "./edit.js";
 import { initFolders, renderFolders, releaseFolders } from "./folders.js";
+import { agentMenu, renderAgentMenu, initMove, loadPlan, renderMove, renderMoveInfo, moveMark, initMoves } from "./move.js";
 import { compareSpaces, compareAgents } from "./order.js";
 
 const RANK = { blocked: 5, error: 5, done: 4, working: 3, idle: 2 };
@@ -126,12 +128,14 @@ export default class Projects extends View {
     if (this.menu === "project") this.initNewProject();
     if (this.menu === "task") initTask(this, cx);
     if (this.menu === "edit") initEdit(this);
+    if (this.menu === "move") initMove(this, cx);
     this.renaming = null; // { kind: "space" | "agent", id, input }: the name being edited in place
     if (this.role === "empty") initEmpty(this, cx);
     cx.spawn(async (cx) => {
       await this.loadConfig(cx);
       if (this.menu === "folders") { initFolders(this, cx); cx.notify(); }
       if (this.menu === "task") { loadRoots(this, cx); cx.notify(); }
+      if (this.menu === "move") { loadPlan(this, cx); cx.notify(); }
     });
     if (checking()) return;
     if (!this.menu && !this.role) {
@@ -163,6 +167,7 @@ export default class Projects extends View {
       this.waiting = null;
       this.badge = undefined;
       cx.timer.every(2000, () => this.watchWaiting());
+      initMoves(this, cx);
       this.app = null;
       cx.spawn(async () => {
         try { const r = await exec("sh", ["-lc", "command -v herdr-app"]); if (r.code === 0) this.app = r.stdout.trim() || null; } catch {}
@@ -569,6 +574,12 @@ export default class Projects extends View {
     cx.notify();
   }
 
+  // The project and repo of a terminal by its folder (a hidden session has no space).
+  whereIs(address) {
+    const k = terminals().find((x) => x.address === address);
+    return k ? classify(this.config, machineOf(address), cwdOf(k)) : null;
+  }
+
   spaceMenu(id) {
     openOverlay({ mod: "projects", kind: "popup", width: 230, height: 70 + 30 * (this.config.groups.length + 3), props: { menu: "space", space: id } });
   }
@@ -712,9 +723,9 @@ export default class Projects extends View {
     const { a, helpers } = r;
     const key = `agent:${a.address}`;
     const folded = this.folded.has(key) && !helpers.some((h) => h.status === "blocked");
-    const right = a.status === "blocked" ? div().flex_none().text_size(11).font_semibold().text_color(t.blocked).child("needs you")
+    const right = moveMark(t, a.address) ?? (a.status === "blocked" ? div().flex_none().text_size(11).font_semibold().text_color(t.blocked).child("needs you")
       : a.status === "done" ? div().flex_none().text_size(11).text_color(t.done).child("done")
-      : div().flex_none().text_size(11).text_color(t.dim).child(age(now - (a.since ?? now)));
+      : div().flex_none().text_size(11).text_color(t.dim).child(age(now - (a.since ?? now))));
     const done = helpers.filter((h) => h.status === "done").length;
     const later = this.later(a.address, this.inFront());
     return h_flex().id(`p-agent-${a.address}`).h(26).px(6).gap(7).rounded(6).flex_none().items_center()
@@ -722,8 +733,9 @@ export default class Projects extends View {
       .when(later, (el) => el.bg(`${t.blocked}29`))
       .when(!later && a.status !== "blocked" && this.laterDone(a.address, this.inFront()), (el) => el.bg(`${t.done}29`))
       .hover((s) => s.bg(t.hover)).cursor_pointer()
-      .tooltip([this.name(a), later && "seen, still waiting for your answer", this.laterDone(a.address, this.inFront()) && "finished, seen, no new work yet", a.tab_name && `tab ${a.tab_name}`, a.address, n <= 9 && `⌘${n}`].filter(Boolean).join(" · "))
+      .tooltip([this.name(a), later && "seen, still waiting for your answer", this.laterDone(a.address, this.inFront()) && "finished, seen, no new work yet", a.tab_name && `tab ${a.tab_name}`, a.address, n <= 9 && `⌘${n}`, "right-click: move to machine"].filter(Boolean).join(" · "))
       .on_click((e, cx) => { cx.stop_propagation(); if (e.click_count === 2) this.startRename("agent", a.pane, a.pane_name ?? this.name(a), cx); else run("agent.focus", { terminal: a.address }); })
+      .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); agentMenu(a.address); })
       .child(mark(t, a.status))
       .child(this.renaming?.kind === "agent" && this.renaming.id === a.pane ? this.renameField(t, 12.5)
         : div().flex_1().min_w(0).truncate().text_size(12.5).text_color(a.status === "idle" && !a.focused ? t.muted : t.foreground).child(this.name(a)))
@@ -815,14 +827,15 @@ export default class Projects extends View {
     const label = k.name || (title && title !== k.address && !/^[~/]/.test(title) ? title : null) || k.program?.name || k.address;
     return h_flex().id(`p-hidden-${k.address}`).h(26).px(8).gap(7).rounded(7).flex_none().items_center().opacity(0.85)
       .hover((s) => s.bg(t.hover)).cursor_pointer()
-      .tooltip(`${k.address} · hidden, still running · click to open it again`)
+      .tooltip(`${k.address} · hidden, still running · click to open it again · right-click: move to machine`)
+      .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); agentMenu(k.address); })
       .on_click((_e, cx) => this.reopen(h, cx))
       .child(mark(t, h.status))
       .when(Boolean(pic), (el) => el.child(div().opacity(0.6).child(pic)))
       .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.muted).child(label))
       .when(Boolean(h.where?.repo) && h.where.repo !== "other", (el) => el.child(tag(t, h.where.repo)))
       .child(badge(t, h.machine, this.mcol(h.machine)))
-      .child(div().flex_none().text_size(11).text_color(t.dim).child(age(now - (k.status_ms ?? k.created_ms ?? now))));
+      .child(moveMark(t, k.address) ?? div().flex_none().text_size(11).text_color(t.dim).child(age(now - (k.status_ms ?? k.created_ms ?? now))));
   }
 
   spaceBlock(t, p, row, numbers, now, shownAgent, colors) {
@@ -1231,6 +1244,9 @@ export default class Projects extends View {
     const t = theme();
     if (this.role === "empty") return renderEmpty(this, t);
     if (this.menu === "space") return this.renderSpaceMenu(t);
+    if (this.menu === "agent") return renderAgentMenu(this, t);
+    if (this.menu === "move") return renderMove(this, t);
+    if (this.menu === "moveinfo") return renderMoveInfo(this, t);
     if (this.menu === "task") return renderTask(this, t, cx);
     if (this.menu === "edit") return renderEdit(this, t, cx, { swatches: SWATCHES, letter });
     if (this.menu === "folders") return this.fp ? renderFolders(this, t, cx) : v_flex().size_full().p(12).bg(t.popover).text_size(12).text_color(t.dim).child("looking…");

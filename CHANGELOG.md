@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22
+
+- Projects: right-click a session, **Move to machine**, pick one. It keeps running here until the copy there is
+  confirmed; a working session moves when its turn ends, and the menu can cancel. Needs a `move-session` command on each
+  machine (not part of this repo; `move.command` in `space-groups.json` names another one). The space menu is one item below.
+
 ## 2026-12-22 (DS-74)
 
 - Ready for the Herdr gallery: `herdr-app/RECIPE.md` and `preview.png` beside the layout, pictures of every panel in the
