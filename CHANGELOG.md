@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 (DS-74)
+
+- Ready for the Herdr gallery: `herdr-app/RECIPE.md` and `preview.png` beside the layout, pictures of every panel in the
+  README (made with invented sessions in a separate Herdr), and a licence (MIT; Apache 2.0 for the parts copied from Herdr).
+
 ## 2026-12-21 (DS-73)
 
 - Machines popover: **Open Beszel** opens `web` from `~/.config/herdr-beszel/reader.json` and is off without it

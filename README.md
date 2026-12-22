@@ -3,6 +3,18 @@
 My [Herdr](https://herdr.dev) setup for running Claude Code sessions on several machines and watching them all in one
 window: the Herdr desktop app on a Mac, with a Linux dev VM and a Raspberry Pi added as machines of its core (`hc`).
 
+![The Projects layout: rail, project panel with helpers, two agents side by side, CI/CD panel](herdr-app/preview.png)
+
+*All sessions, repos, accounts and numbers in the pictures are made up.*
+
+**Only want the layout?** Tell your agent:
+
+```text
+Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/sadex11/herdr-config/tree/main/herdr-app
+```
+
+`herdr-app/RECIPE.md` describes the whole layout for an agent that adds it or builds its own.
+
 What it gives:
 
 - **One panel per project**, switched from a rail (ctrl-1…9), whatever machine its sessions run on: the **Projects**
@@ -21,11 +33,28 @@ What it gives:
 Versions it was built and tested on (2026-12-06): Herdr app 0.1.20, herdr-core (`hc`) 0.1.23 on macOS, Debian 13
 x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
 
+## Pictures
+
+| | |
+| :- | :- |
+| **One project's panel**: spaces, agents, helpers under their starter, who waits<br><img src="docs/images/sidebar.png" width="300" alt="Panel of one project"> | **All projects** and everything that waits, on every machine<br><img src="docs/images/all-projects.png" width="300" alt="All projects"> |
+| **CI/CD**: the repo's pull requests, the failed job's log, sent to the agent on that branch with a click<br><img src="docs/images/ci.png" width="400" alt="CI/CD panel"> | **New task**: machine, repo, agent, first message<br><img src="docs/images/new-task.png" width="400" alt="New task dialog"> |
+| **Changes** of the whole branch<br><img src="docs/images/changes.png" width="400" alt="Changes in Branch mode"> | **Files** with the folder's path<br><img src="docs/images/files.png" width="400" alt="Files panel"> |
+| **Search** the project's repos on every machine<br><img src="docs/images/search.png" width="400" alt="Search dialog"> | **Machines**: the last hour<br><img src="docs/images/machines.png" width="400" alt="Machines popover"> |
+| **Claude accounts**: use, when it renews, switch<br><img src="docs/images/accounts.png" width="400" alt="Claude accounts popup"> | **Edit a project**: name, mark, colour<br><img src="docs/images/edit-project.png" width="400" alt="Edit project dialog"> |
+| **Closing a helper** asks first<br><img src="docs/images/close-helper.png" width="400" alt="Close question"> | **Hold a machine's +**: its project folders<br><img src="docs/images/folders.png" width="400" alt="Folder list"> |
+
+The status bar:
+
+![Status bar: git, CI, machines, Claude usage](docs/images/status-bar.png)
+
 ## Contents
 
 | Path | What it is |
 | :- | :- |
 | `herdr-app/mods/projects/` | The Projects sidebar: a rail of projects and one project's panel (spaces, agents, helper trees, Hidden, who waits); needs-you notifications and Dock badge. `model.js` places folders in projects (tested in `test/`) |
+| `herdr-app/RECIPE.md`, `herdr-app/preview.png` | The layout's description and picture for the [Herdr gallery](https://herdr.dev/gallery/) |
+| `docs/images/` | The pictures above |
 | `herdr-app/space-groups.example.json` | The projects file's format, copied to `space-groups.json` when there is none |
 | `herdr-app/keys.patch.json` | Keys of the "projects" layout, merged into `keys.json` |
 | `docs/projects-panels-design.html` | The design of the Projects sidebar (open it in a browser) |
@@ -381,3 +410,9 @@ Kept here as a record; they hold machine details that stay private.
 - Herdr app: layout `projects` is the active one.
 
 See `CHANGELOG.md` for what changed when.
+
+## Licence
+
+MIT (`LICENSE`), except the parts copied from [Herdr](https://github.com/herdrdev/herdr-app) and changed here, which stay
+under its Apache License 2.0 (`herdr-app/LICENSE-APACHE`): `layouts/projects.json` and the mods `projects-files`,
+`projects-changes`, `projects-pane` and `projects-tabs`. What was changed in each is listed under Contents.
