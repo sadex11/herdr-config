@@ -30,7 +30,7 @@ const gb = (x) => (x == null ? "?" : x >= 10 ? Math.round(x) : x.toFixed(1));
 
 export function renderMachines(view) {
   const t = theme(), mx = view.mx;
-  const url = view.beszel.config?.url;
+  const web = view.beszel.config?.web; // the hub in the browser, if reader.json has "web"
   return v_flex().id("mx").size_full().p(14).gap(12).bg(t.popover).text_size(12.5).text_color(t.foreground)
     .child(h_flex().justify_between().items_center()
       .child(div().text_size(14).font_semibold().child("Machines"))
@@ -58,6 +58,6 @@ export function renderMachines(view) {
           .when(Boolean(last?.memTotal), (el) => el.child(div().text_size(11).text_color(t.dim).child(`${gb(last.memUsed)} of ${gb(last.memTotal)} GB used`))));
     })))
     .child(h_flex().gap(8).justify_end()
-      .child(button(t, "mx-open", "Open Beszel", () => { openUrl("https://beszel.example.com"); closeOverlay(props()?.overlay); }, { off: !url, tip: url }))
+      .child(button(t, "mx-open", "Open Beszel", () => { openUrl(web); closeOverlay(props()?.overlay); }, { off: !web, tip: web }))
       .child(button(t, "mx-close", "Close", () => closeOverlay(props()?.overlay))));
 }

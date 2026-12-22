@@ -2,7 +2,7 @@
 // fetch without a network grant, and the tools (git, gh, glab, cswap, curl) carry their own auth.
 //
 // - Machines: the Beszel hub, as a read-only Beszel user (~/.config/herdr-beszel/reader.json:
-//   {"url", "identity", "password", "machines": {"<beszel system>": "<hc machine>", ...}}; "" = this
+//   {"url", "identity", "password", "machines": {"<beszel system>": "<hc machine>", ...}, "web"?}; "" = this
 //   computer). curl reads the login from that file, so the password is never on a command line.
 // - Claude usage: `cswap list --json` (claude-swap) on this computer.
 // - Git: `git` on the machine of the focused pane, in its folder.
