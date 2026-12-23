@@ -1,10 +1,9 @@
 # Projects
 
-One sidebar panel per project, whatever machine its agents run on. A rail on the left holds your projects; the panel
-beside it shows one project's spaces, the agents in them, the helpers each agent started as a tree, and who waits for
-you. A status bar carries git, CI, the load of every machine and Claude usage; the right panel holds Files, Changes for
-the whole branch, and the repo's pull requests with the log of a failed job. It is for people who run many coding agents
-over several repos and more than one computer.
+One sidebar panel per project, whatever machine its agents run on: its spaces, agents, their helpers as a tree, and who
+waits for you. Right-click a session to move it to another machine, with its conversation and files (needs a separate
+`move-session` command). A status bar shows git, CI, machine load and Claude usage; the right panel has Files, Changes
+and the repo's pull requests with failed job logs. For people who run many agents over several repos and computers.
 
 ![Projects](preview.png)
 
