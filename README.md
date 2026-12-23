@@ -228,9 +228,14 @@ will move and where to; **Move** starts it.
 - **Does not move**: `node_modules`, `.venv` and caches, and background commands the session started, which end.
 - **The old folder stays.** If the repo is on the target already, the session arrives in a new git worktree of it.
 - **The original keeps running until the copy is confirmed.** A working session moves when its turn ends (**Move when it
-  finishes**); until then its right-click menu has **Cancel the move to <machine>**. While it moves, its row shows the step
-  in place of the age. A failed move says "not moved": click it for the reason and the log.
+  finishes**). While it moves, its row shows the step in place of the age, such as "moves later" or "copying", and its
+  right-click menu has **Cancel the move**, which works until the original is stopped.
+- **A failed move** says "not moved" on the row: click it for the reason, whether the original was stopped, and the log.
 - **Refused**: a session that waits for your answer, one with helpers that would end with it, a plain shell.
+
+| On the rows | Cancel | A failed move |
+| :- | :- | :- |
+| <img src="docs/images/move-progress.png" width="240" alt="Sidebar rows saying not moved, copying and moves later"> | <img src="docs/images/move-cancel.png" width="240" alt="Right-click menu of a moving session with Cancel the move to pi"> | <img src="docs/images/move-failed.png" width="400" alt="Dialog with the reason a session did not move"> |
 
 It is tested with Claude Code, between a Mac, a Debian VM and a Raspberry Pi. The menu also accepts Codex sessions, but
 moving one has not been tried on real machines.
