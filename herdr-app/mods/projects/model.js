@@ -58,9 +58,9 @@ function parseRule(raw) {
 
 /** Text of space-groups.json -> { groups: [{ name, colour, rules }], error }. Never throws. */
 export function parseConfig(text) {
-  if (text == null || text === "") return { groups: [], workspaces: {}, machines: {}, error: null };
+  if (text == null || text === "") return { groups: [], workspaces: {}, machines: {}, move: {}, error: null };
   let d;
-  try { d = JSON.parse(text); } catch (e) { return { groups: [], workspaces: {}, machines: {}, error: `space-groups.json: ${e.message}` }; }
+  try { d = JSON.parse(text); } catch (e) { return { groups: [], workspaces: {}, machines: {}, move: {}, error: `space-groups.json: ${e.message}` }; }
   const seen = new Set();
   const groups = (Array.isArray(d?.groups) ? d.groups : [])
     .filter((g) => g && typeof g.name === "string" && g.name.trim() && g.name.trim() !== OTHER && g.name.trim() !== ALL)
@@ -78,7 +78,9 @@ export function parseConfig(text) {
   const machines = {};
   if (d?.machines && typeof d.machines === "object" && !Array.isArray(d.machines))
     for (const [m, c] of Object.entries(d.machines)) if (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)) machines[m === "local" ? LOCAL : m] = c;
-  return { groups, workspaces, machines, error: null };
+  // The command that moves a session to another machine (move.js); none: `move-session` on that machine's PATH.
+  const move = typeof d?.move?.command === "string" && d.move.command.trim() ? { command: d.move.command.trim() } : {};
+  return { groups, workspaces, machines, move, error: null };
 }
 
 // Each machine's colour on its labels: space-groups.json's `machines` ({ "pi": "#f08a5d" }), else a

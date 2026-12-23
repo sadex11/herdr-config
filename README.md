@@ -3,6 +3,18 @@
 My [Herdr](https://herdr.dev) setup for running Claude Code sessions on several machines and watching them all in one
 window: the Herdr desktop app on a Mac, with a Linux dev VM and a Raspberry Pi added as machines of its core (`hc`).
 
+![The Projects layout: rail, project panel with helpers, two agents side by side, CI/CD panel](herdr-app/preview.png)
+
+*All sessions, repos, accounts and numbers in the pictures are made up.*
+
+**Only want the layout?** Tell your agent:
+
+```text
+Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/sadex11/herdr-config/tree/main/herdr-app
+```
+
+`herdr-app/RECIPE.md` describes the whole layout for an agent that adds it or builds its own.
+
 What it gives:
 
 - **One panel per project**, switched from a rail (ctrl-1…9), whatever machine its sessions run on: the **Projects**
@@ -17,15 +29,35 @@ What it gives:
   with a one-click account switch; Changes for the whole branch, the project's PRs/MRs and their pipelines.
 - **Search the project**: file names or text in every repo of the project, on every machine, with a file viewer.
 - **Rename in place**: a project's name, mark and colour from its rail mark; spaces and agents by double-click.
+- **Move a session to another machine**: right-click it and pick the machine. It keeps running until its copy there is
+  confirmed. Needs a `move-session` command that is not in this repo ([Move a session](#move-a-session)).
 
 Versions it was built and tested on (2026-12-06): Herdr app 0.1.20, herdr-core (`hc`) 0.1.23 on macOS, Debian 13
 x86-64 and Raspberry Pi OS (arm64), Claude Code 2.1.
+
+## Pictures
+
+| | |
+| :- | :- |
+| **One project's panel**: spaces, agents, helpers under their starter, who waits<br><img src="docs/images/sidebar.png" width="300" alt="Panel of one project"> | **All projects** and everything that waits, on every machine<br><img src="docs/images/all-projects.png" width="300" alt="All projects"> |
+| **CI/CD**: the repo's pull requests, the failed job's log, sent to the agent on that branch with a click<br><img src="docs/images/ci.png" width="400" alt="CI/CD panel"> | **New task**: machine, repo, agent, first message<br><img src="docs/images/new-task.png" width="400" alt="New task dialog"> |
+| **Changes** of the whole branch<br><img src="docs/images/changes.png" width="400" alt="Changes in Branch mode"> | **Files** with the folder's path<br><img src="docs/images/files.png" width="400" alt="Files panel"> |
+| **Search** the project's repos on every machine<br><img src="docs/images/search.png" width="400" alt="Search dialog"> | **Machines**: the last hour<br><img src="docs/images/machines.png" width="400" alt="Machines popover"> |
+| **Claude accounts**: use, when it renews, switch<br><img src="docs/images/accounts.png" width="400" alt="Claude accounts popup"> | **Edit a project**: name, mark, colour<br><img src="docs/images/edit-project.png" width="400" alt="Edit project dialog"> |
+| **Closing a helper** asks first<br><img src="docs/images/close-helper.png" width="400" alt="Close question"> | **Hold a machine's +**: its project folders<br><img src="docs/images/folders.png" width="400" alt="Folder list"> |
+| **Move a session**: right-click it, pick the machine<br><img src="docs/images/move-menu.png" width="300" alt="Move to machine menu"> | **What will move**, before anything happens<br><img src="docs/images/move-session.png" width="400" alt="Move session dialog"> |
+
+The status bar:
+
+![Status bar: git, CI, machines, Claude usage](docs/images/status-bar.png)
 
 ## Contents
 
 | Path | What it is |
 | :- | :- |
 | `herdr-app/mods/projects/` | The Projects sidebar: a rail of projects and one project's panel (spaces, agents, helper trees, Hidden, who waits); needs-you notifications and Dock badge. `model.js` places folders in projects (tested in `test/`) |
+| `herdr-app/RECIPE.md`, `herdr-app/preview.png` | The layout's description and picture for the [Herdr gallery](https://herdr.dev/gallery/) |
+| `docs/images/` | The pictures above |
 | `herdr-app/space-groups.example.json` | The projects file's format, copied to `space-groups.json` when there is none |
 | `herdr-app/keys.patch.json` | Keys of the "projects" layout, merged into `keys.json` |
 | `docs/projects-panels-design.html` | The design of the Projects sidebar (open it in a browser) |
@@ -180,9 +212,45 @@ The rest is as before:
   its pane if it has one. No split.
 - **Hidden** lists sessions hidden with the pane's × (below). Click one to open it again as a tab: in the space it was
   hidden from, else in a space of its project and repo on its machine, else in a new space in its folder.
+- **Right-click a session**: move it to another machine ([Move a session](#move-a-session)), or open its space's menu.
 - **Right-click a space**: move it to a project, or Herdr's own menu (rename, colour, close). Finished terminals are not shown.
 
 Tests for the folder rules: `node --test herdr-app/mods/projects/test/model.test.mjs`.
+
+## Move a session
+
+Right-click a Claude Code session in the sidebar (a hidden one too) and pick a machine under **Move to machine**. The
+session's own machine is left out; one that is connecting or offline is shown but cannot be picked. A dialog says what
+will move and where to; **Move** starts it.
+
+- **Moves**: the conversation, and the project's folder or repo with its uncommitted, untracked and ignored files. That
+  includes files such as `.env`, so move only to machines you trust with them.
+- **Does not move**: `node_modules`, `.venv` and caches, and background commands the session started, which end.
+- **The old folder stays.** If the repo is on the target already, the session arrives in a new git worktree of it.
+- **The original keeps running until the copy is confirmed.** A working session moves when its turn ends (**Move when it
+  finishes**). While it moves, its row shows the step in place of the age, such as "moves later" or "copying", and its
+  right-click menu has **Cancel the move**, which works until the original is stopped.
+- **A failed move** says "not moved" on the row: click it for the reason, whether the original was stopped, and the log.
+- **Refused**: a session that waits for your answer, one with helpers that would end with it, a plain shell.
+
+| On the rows | Cancel | A failed move |
+| :- | :- | :- |
+| <img src="docs/images/move-progress.png" width="240" alt="Sidebar rows saying not moved, copying and moves later"> | <img src="docs/images/move-cancel.png" width="240" alt="Right-click menu of a moving session with Cancel the move to pi"> | <img src="docs/images/move-failed.png" width="400" alt="Dialog with the reason a session did not move"> |
+
+It is tested with Claude Code, between a Mac, a Debian VM and a Raspberry Pi. The menu also accepts Codex sessions, but
+moving one has not been tried on real machines.
+
+**It needs a command that is not in this repo.** The sidebar only draws the menu and follows the move; the work is done by
+`move-session`, looked for on the PATH of the session's machine, then in `~/.local/bin`. Another one can be named in
+`space-groups.json`: `"move": { "command": "~/bin/my-move" }`. Without it the dialog says it is missing, and everything
+else works. To write your own, answer these calls with one JSON object holding `"contract": 1`:
+
+| Call | Answer |
+| :- | :- |
+| `plan <target> --terminal <t> --json [--when-idle]` | Changes nothing. `ok`, `checks` (`[{check, ok, level, detail}]`, level `ok`, `warn` or `block`), `cwd`, `dst_cwd`, `mode` (`copy`, `worktree`, `clone`, `shared`, `transcript`), `renamed`, `size_kb`, `git` (`{dirty, untracked}`) |
+| `go <target> --terminal <t> --json --note wait [--when-idle] [--label K=V]…` | Starts the move and returns at once: the same, plus `job`. The labels go on the new terminal, so Herdr shows it in the right space |
+| `status --json` | `jobs`: `[{job, terminal, target, step, ok, stopped, address, dst_cwd, error, warning, log, started}]`. `ok` is null while it runs; `step` is `queued`, `waiting`, `copying`, `starting`, `confirming`, `stopping`, `done`, `failed` or `cancelled` |
+| `cancel <job> --json` | `ok`, `message` |
 
 ## Status bar, right panel, search (DS-25)
 
@@ -381,3 +449,9 @@ Kept here as a record; they hold machine details that stay private.
 - Herdr app: layout `projects` is the active one.
 
 See `CHANGELOG.md` for what changed when.
+
+## Licence
+
+MIT (`LICENSE`), except the parts copied from [Herdr](https://github.com/herdrdev/herdr-app) and changed here, which stay
+under its Apache License 2.0 (`herdr-app/LICENSE-APACHE`): `layouts/projects.json` and the mods `projects-files`,
+`projects-changes`, `projects-pane` and `projects-tabs`. What was changed in each is listed under Contents.
